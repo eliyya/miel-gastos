@@ -2,9 +2,6 @@
     "name": "miel-gastos",
     "version": "0.1.0",
     "private": true,
-    "engines": {
-        "node": "26.x"
-    },
     "scripts": {
         "dev": "next dev",
         "build": "pnpm run db:generate && next build",
@@ -21,6 +18,7 @@
     },
     "dependencies": {
         "@base-ui/react": "1.10.0",
+        "@modelcontextprotocol/server": "2.6.0",
         "@oasiscode/easystore": "0.3.1",
         "@prisma/adapter-pg": "7.10.1",
         "@prisma/client": "7.10.1",
@@ -42,6 +40,7 @@
         "zod": "4.6.7"
     },
     "devDependencies": {
+        "@modelcontextprotocol/client": "2.6.0",
         "@prisma/prisma7": "7.10.1",
         "@tailwindcss/postcss": "4.3.5",
         "@types/node": "26.6.12",
@@ -54,5 +53,8 @@
         "tailwindcss": "4.3.5",
         "typescript": "7.1.2",
         "vite-plus": "1.12.0"
+    },
+    "engines": {
+        "node": "26.x"
     }
 }

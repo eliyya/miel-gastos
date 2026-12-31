@@ -1,0 +1,150 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
+
+import { ToolError } from '../src/lib/mcp/errors.ts'
+import { createMcpHttpHandler } from '../src/lib/mcp/http.ts'
+import type { McpServices } from '../src/lib/mcp/server.ts'
+
+const ENDPOINT = 'http://localhost/api/mcp'
+type Call = { name: string; input: unknown }
+
+function harness(overrides: Partial<McpServices> = {}) {
+    const calls: Call[] = []
+    // Records every call, so that the tests can check what would reach the database.
+    const services = new Proxy(overrides as McpServices, {
+        get(target, name: keyof McpServices & string) {
+            return (
+                target[name] ??
+                (async (input: unknown) => {
+                    calls.push({ name, input })
+                    return { id: 'nuevo' }
+                })
+            )
+        },
+    })
+    const handle = createMcpHttpHandler({
+        authenticate: async authorization => (authorization === 'Bearer valido' ? 'token' : null),
+        services: () => services,
+    })
+    return { calls, handle }
+}
+
+async function connect(
+    handle: (request: Request) => Promise<Response>,
+    mode: 'legacy' | 'auto' = 'auto',
+) {
+    const client = new Client(
+        { name: 'prueba', version: '1.0.0' },
+        { versionNegotiation: { mode } },
+    )
+    const transport = new StreamableHTTPClientTransport(new URL(ENDPOINT), {
+        fetch: (url, init) => handle(new Request(url, init)),
+        requestInit: { headers: { Authorization: 'Bearer valido' } },
+    })
+    await client.connect(transport)
+    return client
+}
+
+function textOf(result: { content?: unknown }) {
+    return (result.content as { text: string }[])[0].text
+}
+
+const post = (body: unknown, headers: Record<string, string> = {}) =>
+    new Request(ENDPOINT, {
+        method: 'POST',
+        headers: {
+            Accept: 'application/json, text/event-stream',
+            Authorization: 'Bearer valido',
+            'Content-Type': 'application/json',
+            ...headers,
+        },
+        body: JSON.stringify(body),
+    })
+
+for (const mode of ['legacy', 'auto'] as const) {
+    test(`un cliente ${mode} se conecta, lista y usa las herramientas`, async () => {
+        const { calls, handle } = harness()
+        const client = await connect(handle, mode)
+
+        const { tools } = await client.listTools()
+        assert.ok(tools.some(tool => tool.name === 'create_expense'))
+        const result = await client.callTool({
+            name: 'create_expense',
+            arguments: { amount: 350.5, description: 'Frascos' },
+        })
+        assert.deepEqual(result.structuredContent, { id: 'nuevo' })
+        assert.equal(calls.length, 1)
+        await client.close()
+    })
+}
+
+test('acepta la notificación de inicio y rechaza GET', async () => {
+    const { handle } = harness()
+    const accepted = await handle(post({ jsonrpc: '2.0', method: 'notifications/initialized' }))
+    assert.equal(accepted.status, 202)
+    const get = await handle(new Request(ENDPOINT, { headers: { Authorization: 'Bearer valido' } }))
+    assert.equal(get.status, 405)
+})
+
+test('exige un token válido y rechaza otros orígenes', async () => {
+    const { calls, handle } = harness()
+    const body = { jsonrpc: '2.0', id: 1, method: 'tools/list' }
+
+    const unauthorized = await handle(post(body, { Authorization: 'Bearer otro' }))
+    assert.equal(unauthorized.status, 401)
+    assert.equal(unauthorized.headers.get('www-authenticate'), 'Bearer')
+    assert.equal((await handle(post(body, { Origin: 'https://otro.example' }))).status, 403)
+    assert.notEqual((await handle(post(body, { Origin: 'http://localhost' }))).status, 403)
+    assert.equal(calls.length, 0)
+})
+
+test('rechaza gastos inválidos sin guardarlos', async () => {
+    const { calls, handle } = harness()
+    const client = await connect(handle)
+    const valid = { amount: 100, description: 'Frascos' }
+    for (const change of [
+        { amount: 0 },
+        { amount: -5 },
+        { amount: '1,500' },
+        { amount: 10.555 },
+        { description: ' ' },
+        { spentAt: '2026-02-30' },
+        { paymentMethod: 'Bitcoin' },
+    ]) {
+        const result = await client.callTool({
+            name: 'create_expense',
+            arguments: { ...valid, ...change },
+        })
+        assert.equal(result.isError, true, JSON.stringify(change))
+    }
+    assert.equal(calls.length, 0)
+    await client.close()
+})
+
+test('muestra los errores esperados y oculta los internos', async t => {
+    t.mock.method(console, 'error', () => {})
+    const { handle } = harness({
+        async createExpense() {
+            throw new ToolError('No existe ese usuario.')
+        },
+        async createAdmin() {
+            throw new Error('postgresql://secreto')
+        },
+    })
+    const client = await connect(handle)
+    const expected = await client.callTool({
+        name: 'create_expense',
+        arguments: { amount: 1, description: 'x' },
+    })
+    assert.equal(expected.isError, true)
+    assert.equal(textOf(expected), 'No existe ese usuario.')
+    const internal = await client.callTool({
+        name: 'create_admin_user',
+        arguments: { email: 'a@example.com', password: 'prueba-1234' },
+    })
+    assert.equal(internal.isError, true)
+    assert.doesNotMatch(textOf(internal), /secreto/)
+    await client.close()
+})
