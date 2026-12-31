@@ -159,7 +159,7 @@ test('las consultas son de solo lectura, con valores predeterminados y rangos vÃ
         const result = await client.callTool({ name, arguments: {} })
         assert.notEqual(result.isError, true, name)
     }
-    assert.deepEqual(calls[0].input, { limit: 25, offset: 0 })
+    assert.deepEqual(calls[0].input, { deleted: false, limit: 25, offset: 0 })
     assert.deepEqual(calls[2].input, { groupBy: 'month' })
 
     for (const args of [
@@ -201,5 +201,26 @@ test('valida las ventas antes de registrarlas', async () => {
 
     assert.notEqual((await sale({})).isError, true)
     assert.deepEqual(calls[0].input, { sellerId: 'v1', paidByCard: false, items: [item] })
+    await client.close()
+})
+
+test('eliminar se anuncia como destructivo y exige un ID', async () => {
+    const { calls, handle } = harness()
+    const client = await connect(handle)
+    const { tools } = await client.listTools()
+    for (const kind of ['expense', 'sale']) {
+        for (const action of ['delete', 'restore']) {
+            const name = `${action}_${kind}`
+            const annotations = tools.find(tool => tool.name === name)?.annotations
+            assert.equal(annotations?.destructiveHint, action === 'delete', name)
+            assert.equal((await client.callTool({ name, arguments: {} })).isError, true)
+            assert.equal((await client.callTool({ name, arguments: { id: ' ' } })).isError, true)
+            await client.callTool({ name, arguments: { id: 'x1' } })
+        }
+    }
+    assert.deepEqual(
+        calls.map(call => call.name),
+        ['deleteExpense', 'restoreExpense', 'deleteSale', 'restoreSale'],
+    )
     await client.close()
 })

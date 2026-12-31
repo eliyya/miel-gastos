@@ -56,6 +56,10 @@ const pageFields = {
     limit: z.int().min(1).max(100).default(25).describe('Registros por página, máximo 100.'),
     offset: z.int().min(0).max(1_000_000).default(0).describe('Registros que se saltan.'),
 }
+const deletedField = z
+    .boolean()
+    .default(false)
+    .describe('En true, muestra solo los eliminados, que se pueden restaurar.')
 const isOrdered = ({ from, to }: { from?: string; to?: string }) => !from || !to || from <= to
 const orderError = { error: 'La fecha inicial debe ser anterior o igual a la final.', path: ['to'] }
 
@@ -64,6 +68,7 @@ export const listExpensesSchema = z
         ...rangeFields,
         category: z.string().trim().min(1).optional().describe('Parte del nombre de la categoría.'),
         vendor: z.string().trim().min(1).optional().describe('Parte del nombre del proveedor.'),
+        deleted: deletedField,
         ...pageFields,
     })
     .refine(isOrdered, orderError)
@@ -73,6 +78,7 @@ export const listSalesSchema = z
         ...rangeFields,
         sellerId: z.string().trim().min(1).optional().describe('ID del vendedor.'),
         customer: z.string().trim().min(1).optional().describe('Parte del nombre del cliente.'),
+        deleted: deletedField,
         ...pageFields,
     })
     .refine(isOrdered, orderError)
@@ -134,3 +140,9 @@ export const createSaleSchema = z.object({
 })
 
 export type CreateSaleInput = z.output<typeof createSaleSchema>
+
+export const recordIdSchema = z.object({
+    id: z.string().trim().min(1).max(128).describe('ID del registro.'),
+})
+
+export type RecordIdInput = z.output<typeof recordIdSchema>

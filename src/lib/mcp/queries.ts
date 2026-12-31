@@ -29,15 +29,21 @@ const page = <Item>(items: Item[], total: number, { offset }: { offset: number }
     hasMore: offset + items.length < total,
 })
 
-function expensesBetween({ from, to }: { from?: string; to?: string }) {
-    let query = prisma8.orm.public.Expense.where(e => e.deletedAt.isNull())
+type Range = { from?: string; to?: string; deleted?: boolean }
+
+function expensesBetween({ from, to, deleted = false }: Range) {
+    let query = prisma8.orm.public.Expense.where(e =>
+        deleted ? e.deletedAt.isNotNull() : e.deletedAt.isNull(),
+    )
     if (from) query = query.where(e => e.spentAt.gte(startOfDay(from)))
     if (to) query = query.where(e => e.spentAt.lt(startOfDay(to, 1)))
     return query
 }
 
-function salesBetween({ from, to }: { from?: string; to?: string }) {
-    let query = prisma8.orm.public.Sale.where(s => s.deletedAt.isNull())
+function salesBetween({ from, to, deleted = false }: Range) {
+    let query = prisma8.orm.public.Sale.where(s =>
+        deleted ? s.deletedAt.isNotNull() : s.deletedAt.isNull(),
+    )
     if (from) query = query.where(s => s.soldAt.gte(from))
     if (to) query = query.where(s => s.soldAt.lte(to))
     return query

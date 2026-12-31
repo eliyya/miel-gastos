@@ -10,6 +10,7 @@ import {
     createSaleSchema,
     listExpensesSchema,
     listSalesSchema,
+    recordIdSchema,
     summarySchema,
     type CatalogInput,
     type CreateAdminInput,
@@ -17,6 +18,7 @@ import {
     type CreateSaleInput,
     type ListExpensesInput,
     type ListSalesInput,
+    type RecordIdInput,
     type SummaryInput,
 } from './schemas.ts'
 
@@ -31,6 +33,10 @@ export type McpServices = {
     listContacts(): Promise<Result>
     createExpense(input: CreateExpenseInput): Promise<Result>
     createSale(input: CreateSaleInput): Promise<Result>
+    deleteExpense(input: RecordIdInput): Promise<Result>
+    restoreExpense(input: RecordIdInput): Promise<Result>
+    deleteSale(input: RecordIdInput): Promise<Result>
+    restoreSale(input: RecordIdInput): Promise<Result>
     createAdmin(input: CreateAdminInput): Promise<Result>
 }
 
@@ -161,6 +167,54 @@ export function createMcpServer(services: McpServices) {
             annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
         },
         input => services.createSale(input),
+    )
+
+    tool(
+        'delete_expense',
+        {
+            title: 'Eliminar gasto',
+            description:
+                'Elimina un gasto. Confirma antes con el usuario cuál es. Se puede deshacer con restore_expense.',
+            inputSchema: recordIdSchema,
+            annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
+        },
+        input => services.deleteExpense(input),
+    )
+
+    tool(
+        'restore_expense',
+        {
+            title: 'Restaurar gasto',
+            description:
+                'Restaura un gasto eliminado. Para encontrarlo, usa list_expenses con deleted en true.',
+            inputSchema: recordIdSchema,
+            annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+        },
+        input => services.restoreExpense(input),
+    )
+
+    tool(
+        'delete_sale',
+        {
+            title: 'Eliminar venta',
+            description:
+                'Elimina una venta con sus productos. Confirma antes con el usuario cuál es. Se puede deshacer con restore_sale.',
+            inputSchema: recordIdSchema,
+            annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
+        },
+        input => services.deleteSale(input),
+    )
+
+    tool(
+        'restore_sale',
+        {
+            title: 'Restaurar venta',
+            description:
+                'Restaura una venta eliminada. Para encontrarla, usa list_sales con deleted en true.',
+            inputSchema: recordIdSchema,
+            annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+        },
+        input => services.restoreSale(input),
     )
 
     tool(

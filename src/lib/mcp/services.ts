@@ -2,6 +2,7 @@ import 'server-only'
 import { revalidatePath } from 'next/cache'
 
 import { hashPassword } from '@/lib/auth'
+import { deleteExpense, deleteSale, restoreExpense, restoreSale } from '@/lib/mcp/deletions'
 import { ToolError } from '@/lib/mcp/errors'
 import { getCatalog, getSummary, listContacts, listExpenses, listSales } from '@/lib/mcp/queries'
 import { createSale } from '@/lib/mcp/sales'
@@ -17,6 +18,10 @@ export function createMcpServices(userId: string): McpServices {
         getSummary,
         getCatalog,
         listContacts,
+        deleteExpense,
+        restoreExpense,
+        deleteSale,
+        restoreSale,
         createSale: input => createSale(userId, input),
 
         async createExpense(input) {
