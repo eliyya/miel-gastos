@@ -3,7 +3,6 @@
 import { Ellipsis, Trash2 } from 'lucide-react'
 import { useTransition } from 'react'
 
-import { deleteExpenseAction, restoreExpenseAction } from '@/app/actions'
 import { Button } from '@/components/ui/button'
 import {
     DropdownMenu,
@@ -15,18 +14,37 @@ import { useToastManager } from '@/components/ui/toast'
 
 const UNDO_TIMEOUT = 10_000
 
-type Props = { id: string; description: string; amount: string }
+type Action = (id: string) => Promise<{ error?: string }>
 
-export function ExpenseActions({ id, description, amount }: Props) {
+type Props = {
+    id: string
+    /** Accessible name of the menu button. */
+    label: string
+    /** Identifies the deleted record inside the toast. */
+    detail: string
+    deletedTitle: string
+    restoredTitle: string
+    deleteAction: Action
+    restoreAction: Action
+}
+
+export function UndoableDeleteMenu({
+    id,
+    label,
+    detail,
+    deletedTitle,
+    restoredTitle,
+    deleteAction,
+    restoreAction,
+}: Props) {
     const toasts = useToastManager()
     const [pending, startTransition] = useTransition()
-    const detail = `${description} · ${amount}`
 
     // The row unmounts once deleted; the toast lives in the layout, so undo still works.
     function restore(toastId: string) {
         toasts.close(toastId)
         startTransition(async () => {
-            const result = await restoreExpenseAction(id).catch(() => ({
+            const result = await restoreAction(id).catch(() => ({
                 error: 'No se pudo confirmar la restauración. Inténtalo de nuevo.',
             }))
             if (result.error) {
@@ -39,14 +57,14 @@ export function ExpenseActions({ id, description, amount }: Props) {
                     actionProps: { children: 'Reintentar', onClick: () => restore(retryId) },
                 })
             } else {
-                toasts.add({ title: 'Gasto restaurado', description: detail })
+                toasts.add({ title: restoredTitle, description: detail })
             }
         })
     }
 
     function remove() {
         startTransition(async () => {
-            const result = await deleteExpenseAction(id).catch(() => ({
+            const result = await deleteAction(id).catch(() => ({
                 error: 'No se pudo confirmar la eliminación. Inténtalo de nuevo.',
             }))
             if (result.error) {
@@ -59,7 +77,7 @@ export function ExpenseActions({ id, description, amount }: Props) {
                 return
             }
             const toastId: string = toasts.add({
-                title: 'Gasto eliminado',
+                title: deletedTitle,
                 description: detail,
                 timeout: UNDO_TIMEOUT,
                 actionProps: { children: 'Deshacer', onClick: () => restore(toastId) },
@@ -71,13 +89,7 @@ export function ExpenseActions({ id, description, amount }: Props) {
         <DropdownMenu>
             <DropdownMenuTrigger
                 disabled={pending}
-                render={
-                    <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Acciones del gasto: ${description}`}
-                    />
-                }
+                render={<Button variant="ghost" size="icon-sm" aria-label={label} />}
             >
                 <Ellipsis />
             </DropdownMenuTrigger>

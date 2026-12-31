@@ -77,7 +77,7 @@ async function MonthlySales() {
     const rangeStart = new Date(`${start}T00:00:00Z`)
     const rangeEnd = new Date(`${endExclusive}T00:00:00Z`)
     const monthSales = await prisma.sale.findMany({
-        where: { soldAt: { gte: rangeStart, lt: rangeEnd } },
+        where: { deletedAt: null, soldAt: { gte: rangeStart, lt: rangeEnd } },
         select: { soldAt: true, items: { select: { quantity: true, unitPriceCents: true } } },
     })
     const byDate = new Map(days.map(day => [day.date, day]))
@@ -95,10 +95,11 @@ async function RegisteredSales({ searchParams }: { searchParams: SalesParams }) 
     await getUser()
     const params = await searchParams
     const requestedPage = Math.max(1, Math.min(100000, Number(params.page) || 1))
-    const count = await prisma.sale.count()
+    const count = await prisma.sale.count({ where: { deletedAt: null } })
     const pages = Math.max(1, Math.ceil(count / 40))
     const page = Math.min(Math.floor(requestedPage), pages)
     const sales = await prisma.sale.findMany({
+        where: { deletedAt: null },
         include: { items: { orderBy: { id: 'asc' } } },
         orderBy: [{ soldAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
         take: 40,

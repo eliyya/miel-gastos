@@ -78,8 +78,8 @@ Si el catálogo cambia durante la captura, solicita revisar los nuevos importes.
 El precio unitario se puede ajustar por partida para dar un precio especial (incluido
 cero para cortesías), sin modificar el catálogo. Los costos y porcentajes se obtienen
 del servidor; las comisiones se calculan sobre el importe efectivamente vendido.
-Cada venta puede eliminarse desde la tabla mediante un modal de confirmación
-asíncrono. Espera la respuesta, muestra errores y elimina también sus partidas;
+Cada venta puede eliminarse desde el menú «⋯» de su fila, con un aviso para deshacerlo
+durante 10 segundos. Como los gastos, se oculta con `deletedAt` y conserva sus partidas;
 los totales se actualizan al terminar.
 
 `/sales/catalog` permite administrar productos, vendedores y porcentajes por

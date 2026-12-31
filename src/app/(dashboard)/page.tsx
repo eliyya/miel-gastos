@@ -103,7 +103,7 @@ export default async function StatisticsPage({ searchParams }: { searchParams: P
     const [sales, expenses] = await prisma.$transaction(
         [
             prisma.sale.findMany({
-                where: { soldAt: { gte: start, lte: end } },
+                where: { deletedAt: null, soldAt: { gte: start, lte: end } },
                 select: {
                     soldAt: true,
                     createdAt: true,

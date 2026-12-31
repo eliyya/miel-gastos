@@ -1,13 +1,10 @@
 'use client'
 
-import { ChevronRight, Trash2 } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { ChevronRight } from 'lucide-react'
 import { Fragment, useState } from 'react'
 
-import { deleteSaleAction } from '@/app/sales/actions'
-import { useAsyncConfirm } from '@/components/async-confirm'
+import { deleteSaleAction, restoreSaleAction } from '@/app/sales/actions'
 import { EmptyState } from '@/components/empty-state'
-import { Button } from '@/components/ui/button'
 import {
     Table,
     TableBody,
@@ -16,6 +13,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table'
+import { UndoableDeleteMenu } from '@/components/undoable-delete-menu'
 import { formatMoney } from '@/lib/format'
 import { calculateSale, type SaleLine } from '@/lib/sales'
 
@@ -30,9 +28,6 @@ type SaleRow = {
 }
 
 export function SalesTable({ sales }: { sales: SaleRow[] }) {
-    const router = useRouter()
-    const { confirm, modal } = useAsyncConfirm()
-    const [message, setMessage] = useState('')
     const [expanded, setExpanded] = useState<Set<string>>(new Set())
     function toggle(id: string) {
         setExpanded(previous => {
@@ -51,12 +46,6 @@ export function SalesTable({ sales }: { sales: SaleRow[] }) {
         )
     return (
         <>
-            {modal}
-            {message && (
-                <p role="status" className="mb-3 text-sm text-emerald-700">
-                    {message}
-                </p>
-            )}
             <Table>
                 <TableHeader>
                     <TableRow>
@@ -138,40 +127,19 @@ export function SalesTable({ sales }: { sales: SaleRow[] }) {
                                     >
                                         {formatMoney(totals.profit)}
                                     </TableCell>
-                                    <TableCell>
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            aria-label={`Eliminar venta del ${date}`}
-                                            onClick={async event => {
-                                                event.stopPropagation()
-                                                const deleted = await confirm({
-                                                    title: 'Eliminar venta',
-                                                    description: `Se eliminará la venta del ${date}${sale.customer ? ` a ${sale.customer}` : ''}, de ${sale.sellerName}, por ${formatMoney(totals.subtotal)}, junto con sus productos. Esta acción no se puede deshacer.`,
-                                                    confirmLabel: 'Eliminar venta',
-                                                    onConfirm: async () => {
-                                                        try {
-                                                            const result = await deleteSaleAction(
-                                                                sale.id,
-                                                            )
-                                                            if (result.error)
-                                                                throw new Error(result.error)
-                                                        } catch {
-                                                            throw new Error(
-                                                                'No se pudo confirmar la eliminación. Puedes volver a intentarlo.',
-                                                            )
-                                                        }
-                                                    },
-                                                })
-                                                if (deleted) {
-                                                    setMessage('Venta eliminada correctamente.')
-                                                    router.refresh()
-                                                }
-                                            }}
-                                        >
-                                            <Trash2 />
-                                        </Button>
+                                    <TableCell
+                                        className="text-right"
+                                        onClick={event => event.stopPropagation()}
+                                    >
+                                        <UndoableDeleteMenu
+                                            id={sale.id}
+                                            label={`Acciones de la venta del ${date}${sale.customer ? ` a ${sale.customer}` : ''}`}
+                                            detail={`${date} · ${sale.customer || sale.sellerName} · ${formatMoney(totals.subtotal)}`}
+                                            deletedTitle="Venta eliminada"
+                                            restoredTitle="Venta restaurada"
+                                            deleteAction={deleteSaleAction}
+                                            restoreAction={restoreSaleAction}
+                                        />
                                     </TableCell>
                                 </TableRow>
                                 <TableRow

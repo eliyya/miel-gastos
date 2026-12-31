@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 
 import { requireTotpUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { prisma8 } from '@/lib/prisma8'
 import {
     calculateSale,
     parseHundredths,
@@ -14,15 +15,43 @@ import {
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? '').trim()
 
+const isSaleId = (id: unknown) => typeof id === 'string' && !!id.trim() && id.length <= 128
+
+// Sales are only marked as deleted, keeping their items, so that it can be undone.
 export async function deleteSaleAction(id: string): Promise<SalesFormState> {
     await requireTotpUser()
-    if (typeof id !== 'string' || !id.trim() || id.length > 128)
-        return { error: 'La venta no es válida.' }
-    // SaleItem is removed by the database's ON DELETE CASCADE; retries are harmless.
-    await prisma.sale.deleteMany({ where: { id } })
+    if (!isSaleId(id)) return { error: 'La venta no es válida.' }
+
+    try {
+        await prisma.sale.updateMany({
+            where: { id, deletedAt: null },
+            data: { deletedAt: new Date() },
+        })
+    } catch {
+        return { error: 'No se pudo eliminar la venta. Inténtalo de nuevo.' }
+    }
+
     revalidatePath('/sales')
     revalidatePath('/')
     return { success: 'Venta eliminada correctamente.' }
+}
+
+export async function restoreSaleAction(id: string): Promise<SalesFormState> {
+    await requireTotpUser()
+    if (!isSaleId(id)) return { error: 'La venta no es válida.' }
+
+    try {
+        const restored = await prisma8.orm.public.Sale.where({ id }).updateAndCount({
+            deletedAt: null,
+        })
+        if (!restored) return { error: 'Esa venta ya no existe.' }
+    } catch {
+        return { error: 'No se pudo restaurar la venta. Inténtalo de nuevo.' }
+    }
+
+    revalidatePath('/sales')
+    revalidatePath('/')
+    return { success: 'Venta restaurada correctamente.' }
 }
 
 export async function createSaleAction(form: FormData): Promise<SalesFormState> {

@@ -101,7 +101,7 @@ suma de sus productos.
 
 El ID del evento se guarda en `Sale.externalEventId`, que es único. Si EasyStore
 reintenta la misma entrega, Miel Gastos responde `2xx` con `duplicate: true` y
-no crea otra venta. Ejecuta las migraciones antes de activar el webhook:
+no crea otra venta, aunque la original se haya eliminado en la app. Ejecuta las migraciones antes de activar el webhook:
 
 ```bash
 pnpm exec prisma7 migrate deploy

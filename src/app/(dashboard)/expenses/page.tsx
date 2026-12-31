@@ -1,8 +1,8 @@
 import { Suspense, cache } from 'react'
 
+import { deleteExpenseAction, restoreExpenseAction } from '@/app/actions'
 import { AppShell } from '@/components/app-shell'
 import { EmptyState } from '@/components/empty-state'
-import { ExpenseActions } from '@/components/expense-actions'
 import { ExpenseDialog } from '@/components/expense-dialog'
 import { ExpenseMonthCharts } from '@/components/expense-month-charts'
 import { Badge } from '@/components/ui/badge'
@@ -16,6 +16,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table'
+import { UndoableDeleteMenu } from '@/components/undoable-delete-menu'
 import { requireTotpUser } from '@/lib/auth'
 import { last30Days } from '@/lib/chart-range'
 import { formatDate, formatMoney } from '@/lib/format'
@@ -162,13 +163,14 @@ async function RecentExpenses() {
                                         {registrationDate.format(expense.createdAt)}
                                     </TableCell>
                                     <TableCell>
-                                        <ExpenseActions
+                                        <UndoableDeleteMenu
                                             id={expense.id}
-                                            description={expense.description}
-                                            amount={formatMoney(
-                                                expense.amountCents,
-                                                expense.currency,
-                                            )}
+                                            label={`Acciones del gasto: ${expense.description}`}
+                                            detail={`${expense.description} · ${formatMoney(expense.amountCents, expense.currency)}`}
+                                            deletedTitle="Gasto eliminado"
+                                            restoredTitle="Gasto restaurado"
+                                            deleteAction={deleteExpenseAction}
+                                            restoreAction={restoreExpenseAction}
                                         />
                                     </TableCell>
                                 </TableRow>

@@ -12,7 +12,12 @@ const compiled = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText
 
-function harness({ userExists = true, linkedSellerId = null, writeError = null } = {}) {
+function harness({
+    userExists = true,
+    linkedSellerId = null,
+    writeError = null,
+    authenticated = true,
+} = {}) {
     const writes = []
     const invalidated = []
     const products = [
@@ -56,7 +61,7 @@ function harness({ userExists = true, linkedSellerId = null, writeError = null }
                 writes.push(query)
             },
         },
-        sale: { create: write },
+        sale: { create: write, updateMany: write },
         async $transaction(callback) {
             return callback(prisma)
         },
@@ -68,10 +73,20 @@ function harness({ userExists = true, linkedSellerId = null, writeError = null }
         Date,
         require(id) {
             if (id === '@/lib/prisma') return { prisma }
+            if (id === '@/lib/prisma8') {
+                const where = filter => ({
+                    async updateAndCount(data) {
+                        await write({ where: filter, data })
+                        return filter.id === 'missing' ? 0 : 1
+                    },
+                })
+                return { prisma8: { orm: { public: { Sale: { where } } } } }
+            }
             if (id === '@/lib/sales') return sales
             if (id === '@/lib/auth')
                 return {
                     async requireTotpUser() {
+                        if (!authenticated) throw new Error('unauthorized')
                         return { id: 'user-1' }
                     },
                 }
@@ -154,4 +169,36 @@ test('an administrator can record a sale for a seller associated to another user
     assert.ok((await h.createSaleAction(form)).success)
     assert.equal(h.writes[0].data.sellerId, 'seller-1')
     assert.equal(h.writes[0].data.userId, 'user-1')
+})
+
+test('sale deletion only marks the sale and can be undone', async () => {
+    const h = harness()
+    assert.ok((await h.deleteSaleAction('sale-1')).success)
+    assert.equal(h.writes[0].where.id, 'sale-1')
+    assert.equal(h.writes[0].where.deletedAt, null)
+    assert.ok(h.writes[0].data.deletedAt instanceof Date)
+    assert.ok((await h.restoreSaleAction('sale-1')).success)
+    assert.equal(h.writes[1].where.id, 'sale-1')
+    assert.equal(h.writes[1].data.deletedAt, null)
+    assert.deepEqual(h.invalidated, ['/sales', '/', '/sales', '/'])
+})
+
+test('failed or invalid sale deletions and restorations report an error', async () => {
+    const failing = harness({ writeError: 'P1001' })
+    assert.ok((await failing.deleteSaleAction('sale-1')).error)
+    assert.ok((await failing.restoreSaleAction('sale-1')).error)
+    const h = harness()
+    assert.ok((await h.restoreSaleAction('missing')).error)
+    for (const id of ['', { not: '' }, 'x'.repeat(129)]) {
+        assert.ok((await h.deleteSaleAction(id)).error)
+        assert.ok((await h.restoreSaleAction(id)).error)
+    }
+    assert.equal(h.invalidated.length, 0)
+})
+
+test('deleting and restoring sales require authentication', async () => {
+    const h = harness({ authenticated: false })
+    await assert.rejects(h.deleteSaleAction('sale-1'), /unauthorized/)
+    await assert.rejects(h.restoreSaleAction('sale-1'), /unauthorized/)
+    assert.equal(h.writes.length, 0)
 })
