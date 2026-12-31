@@ -20,6 +20,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select'
+import { useToastManager } from '@/components/ui/toast'
 import { customerCache } from '@/lib/customer-cache'
 import { formatMoney } from '@/lib/format'
 import {
@@ -45,12 +46,12 @@ export function SaleDialog({
     defaultSellerId?: string
 }) {
     const router = useRouter()
+    const toasts = useToastManager()
     const id = useId()
     const [open, setOpen] = useState(false)
     const [pending, startTransition] = useTransition()
     const submitting = useRef(false)
     const [error, setError] = useState('')
-    const [success, setSuccess] = useState('')
     const [soldAt, setSoldAt] = useState(today)
     const initialSellerId = sellers.some(seller => seller.id === defaultSellerId && seller.active)
         ? defaultSellerId
@@ -107,11 +108,6 @@ export function SaleDialog({
 
     return (
         <div className="flex flex-wrap items-center gap-3">
-            {success && (
-                <p role="status" className="text-sm text-emerald-700">
-                    {success}
-                </p>
-            )}
             <Dialog.Root
                 open={open}
                 disablePointerDismissal
@@ -119,7 +115,6 @@ export function SaleDialog({
                     if (submitting.current) return
                     if (value) {
                         reset()
-                        setSuccess('')
                     }
                     setOpen(value)
                 }}
@@ -180,7 +175,9 @@ export function SaleDialog({
                                                     String(form.get('customer') ?? ''),
                                                 )
                                                 setOpen(false)
-                                                setSuccess(result.success ?? 'Venta registrada.')
+                                                toasts.add({
+                                                    title: result.success ?? 'Venta registrada.',
+                                                })
                                                 router.refresh()
                                             }
                                         } catch {

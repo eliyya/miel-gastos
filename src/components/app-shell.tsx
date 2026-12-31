@@ -25,7 +25,7 @@ export function AppShell({ title, description, eyebrow, actions, children }: Pro
                     </h1>
                     <p className="mt-3 text-sm leading-6 text-muted-foreground">{description}</p>
                 </div>
-                {actions && <div className="shrink-0">{actions}</div>}
+                {actions && <div className="max-w-full shrink-0">{actions}</div>}
             </div>
             {children}
             <footer className="flex flex-wrap justify-between gap-2 border-t pt-5 text-[11px] text-muted-foreground">
