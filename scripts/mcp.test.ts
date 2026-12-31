@@ -13,6 +13,7 @@ import {
 import { ToolError } from '../src/lib/mcp/errors.ts'
 import { createMcpHttpHandler } from '../src/lib/mcp/http.ts'
 import type { McpServices } from '../src/lib/mcp/server.ts'
+import { summarizeVendors } from '../src/lib/mcp/vendors.ts'
 
 const ENDPOINT = 'http://localhost/api/mcp'
 type Call = { name: string; input: unknown }
@@ -278,4 +279,32 @@ test('interpreta permisos y caducidad sin conceder accesos por error', () => {
     assert.equal(isAgentTokenActive({ revokedAt: null, expiresAt: null }, now), true)
     assert.equal(isAgentTokenActive({ revokedAt: now, expiresAt: null }, now), false)
     assert.equal(isAgentTokenActive({ revokedAt: null, expiresAt: now }, now), false)
+})
+
+test('el gasto por proveedor no mezcla monedas', () => {
+    const row = (vendor: string | null, currency: string, amountCents: number | null) => ({
+        vendor,
+        currency,
+        expenses: 1,
+        amountCents,
+    })
+    assert.deepEqual(
+        summarizeVendors([
+            row('Vidriera', 'USD', 10000),
+            row('Vidriera', 'MXN', 10050),
+            row('Apícola', 'MXN', null),
+            row(null, 'MXN', 500),
+        ]),
+        [
+            { name: 'Apícola', expenses: 1, spending: [{ currency: 'MXN', amount: 0 }] },
+            {
+                name: 'Vidriera',
+                expenses: 2,
+                spending: [
+                    { currency: 'MXN', amount: 100.5 },
+                    { currency: 'USD', amount: 100 },
+                ],
+            },
+        ],
+    )
 })

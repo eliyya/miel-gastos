@@ -5,6 +5,7 @@ import type {
     ListSalesInput,
     SummaryInput,
 } from '@/lib/mcp/schemas'
+import { summarizeVendors } from '@/lib/mcp/vendors'
 import { prisma8 } from '@/lib/prisma8'
 import { calculateSale, type SaleLine } from '@/lib/sales'
 import { buildStatistics, mexicoDate } from '@/lib/statistics'
@@ -224,19 +225,13 @@ export async function listContacts() {
             .aggregate(a => ({ sales: a.count() })),
         prisma8.orm.public.Expense.where(e => e.deletedAt.isNull())
             .where(e => e.vendor.isNotNull())
-            .groupBy('vendor')
+            .groupBy('vendor', 'currency')
             .aggregate(a => ({ expenses: a.count(), amountCents: a.sum('amountCents') })),
     ])
     return {
         customers: customers
             .map(c => ({ name: c.customer!, sales: c.sales }))
             .sort((a, b) => a.name.localeCompare(b.name, 'es')),
-        vendors: vendors
-            .map(v => ({
-                name: v.vendor!,
-                expenses: v.expenses,
-                amount: pesos(v.amountCents ?? 0),
-            }))
-            .sort((a, b) => a.name.localeCompare(b.name, 'es')),
+        vendors: summarizeVendors(vendors),
     }
 }
