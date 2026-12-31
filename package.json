@@ -30,7 +30,7 @@
         "cn": "0.5.0",
         "input-otp": "1.5.0",
         "lucide-react": "1.61.0",
-        "next": "16.4.3",
+        "next": "16.5.3",
         "otplib": "13.5.0",
         "pg": "8.23.1",
         "qrcode": "1.5.4",
@@ -53,6 +53,6 @@
         "prisma": "8.0.0-rc.27",
         "tailwindcss": "4.3.3",
         "typescript": "7.0.2",
-        "vite-plus": "1.4.0"
+        "vite-plus": "1.12.0"
     }
 }
