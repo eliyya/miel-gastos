@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache'
 
 import { hashPassword } from '@/lib/auth'
 import { ToolError } from '@/lib/mcp/errors'
+import { getCatalog, getSummary, listContacts, listExpenses, listSales } from '@/lib/mcp/queries'
 import { pesosToCents } from '@/lib/mcp/schemas'
 import type { McpServices } from '@/lib/mcp/server'
 import { prisma } from '@/lib/prisma'
@@ -10,6 +11,12 @@ import { createTotpSecret } from '@/lib/totp'
 
 export function createMcpServices(userId: string): McpServices {
     return {
+        listExpenses,
+        listSales,
+        getSummary,
+        getCatalog,
+        listContacts,
+
         async createExpense(input) {
             const user = input.userEmail
                 ? await prisma.user.findUnique({ where: { email: input.userEmail } })

@@ -148,3 +148,29 @@ test('muestra los errores esperados y oculta los internos', async t => {
     assert.doesNotMatch(textOf(internal), /secreto/)
     await client.close()
 })
+
+test('las consultas son de solo lectura, con valores predeterminados y rangos válidos', async () => {
+    const { calls, handle } = harness()
+    const client = await connect(handle)
+    const { tools } = await client.listTools()
+    const queries = ['list_expenses', 'list_sales', 'get_summary', 'get_catalog', 'list_contacts']
+    for (const name of queries) {
+        assert.equal(tools.find(tool => tool.name === name)?.annotations?.readOnlyHint, true, name)
+        const result = await client.callTool({ name, arguments: {} })
+        assert.notEqual(result.isError, true, name)
+    }
+    assert.deepEqual(calls[0].input, { limit: 25, offset: 0 })
+    assert.deepEqual(calls[2].input, { groupBy: 'month' })
+
+    for (const args of [
+        { from: '2026-12-31', to: '2026-12-01' },
+        { from: 'ayer' },
+        { limit: 101 },
+        { offset: -1 },
+    ]) {
+        const result = await client.callTool({ name: 'list_expenses', arguments: args })
+        assert.equal(result.isError, true, JSON.stringify(args))
+    }
+    assert.equal(calls.length, queries.length)
+    await client.close()
+})

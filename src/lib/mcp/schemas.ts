@@ -47,3 +47,56 @@ export const createAdminSchema = z.object({
 
 export type CreateExpenseInput = z.output<typeof createExpenseSchema>
 export type CreateAdminInput = z.output<typeof createAdminSchema>
+
+const rangeFields = {
+    from: dateSchema.optional().describe('Primer día incluido (YYYY-MM-DD).'),
+    to: dateSchema.optional().describe('Último día incluido (YYYY-MM-DD).'),
+}
+const pageFields = {
+    limit: z.int().min(1).max(100).default(25).describe('Registros por página, máximo 100.'),
+    offset: z.int().min(0).max(1_000_000).default(0).describe('Registros que se saltan.'),
+}
+const isOrdered = ({ from, to }: { from?: string; to?: string }) => !from || !to || from <= to
+const orderError = { error: 'La fecha inicial debe ser anterior o igual a la final.', path: ['to'] }
+
+export const listExpensesSchema = z
+    .object({
+        ...rangeFields,
+        category: z.string().trim().min(1).optional().describe('Parte del nombre de la categoría.'),
+        vendor: z.string().trim().min(1).optional().describe('Parte del nombre del proveedor.'),
+        ...pageFields,
+    })
+    .refine(isOrdered, orderError)
+
+export const listSalesSchema = z
+    .object({
+        ...rangeFields,
+        sellerId: z.string().trim().min(1).optional().describe('ID del vendedor.'),
+        customer: z.string().trim().min(1).optional().describe('Parte del nombre del cliente.'),
+        ...pageFields,
+    })
+    .refine(isOrdered, orderError)
+
+export const summarySchema = z
+    .object({
+        ...rangeFields,
+        groupBy: z
+            .enum(['day', 'month', 'year'])
+            .default('month')
+            .describe('Agrupación de los períodos. Los rangos largos usan una mayor.'),
+    })
+    .refine(isOrdered, orderError)
+
+export const catalogSchema = z.object({
+    includeInactive: z
+        .boolean()
+        .default(false)
+        .describe('Incluye productos y vendedores inactivos.'),
+})
+
+export const contactsSchema = z.object({})
+
+export type ListExpensesInput = z.output<typeof listExpensesSchema>
+export type ListSalesInput = z.output<typeof listSalesSchema>
+export type SummaryInput = z.output<typeof summarySchema>
+export type CatalogInput = z.output<typeof catalogSchema>
