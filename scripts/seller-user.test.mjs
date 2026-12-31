@@ -163,6 +163,7 @@ test('an administrator can record a sale for a seller associated to another user
         productId: 'product-1',
         quantity: '1',
         unitPrice: '25.00',
+        commissionRate: '0.00',
         snapshot: JSON.stringify(sales.saleSnapshot(h.products, h.seller, items)),
     }))
         form.set(key, value)

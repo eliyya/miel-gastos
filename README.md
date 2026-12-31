@@ -78,8 +78,9 @@ La tasa de tarjeta inicia en 4.06% y puede cambiarse. El modal calcula una vista
 el servidor valida los datos y guarda todos los valores históricos en una transacción.
 Si el catálogo cambia durante la captura, solicita revisar los nuevos importes.
 El precio unitario se puede ajustar por partida para dar un precio especial (incluido
-cero para cortesías), sin modificar el catálogo. Los costos y porcentajes se obtienen
-del servidor; las comisiones se calculan sobre el importe efectivamente vendido.
+cero para cortesías), y también la comisión del vendedor (de 0 a 100%), sin modificar
+el catálogo. Si el vendedor no tiene comisión configurada para un producto, se escribe
+en la venta. Los costos se obtienen del servidor; las comisiones se calculan sobre el importe efectivamente vendido.
 Cada venta puede eliminarse desde el menú «⋯» de su fila, con un aviso para deshacerlo
 durante 10 segundos. Como los gastos, se oculta con `deletedAt` y conserva sus partidas;
 los totales se actualizan al terminar.

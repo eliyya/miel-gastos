@@ -27,6 +27,7 @@ function saleForm() {
         productId: 'honey',
         quantity: '2',
         unitPrice: '200.00',
+        commissionRate: '20.00',
         customer: '  ',
     }))
         form.set(key, value)
@@ -62,6 +63,37 @@ test('special unit prices are validated and used without modifying catalog costs
     assert.equal(parseSaleInput(form), null)
     form.set('unitPrice', '0')
     assert.equal(parseSaleInput(form).items[0].unitPriceCents, 0)
+})
+
+test('special commissions are validated and replace the catalog rate only in the sale', () => {
+    const form = saleForm()
+    form.set('commissionRate', '12.5')
+    const input = parseSaleInput(form)
+    assert.equal(input.items[0].commissionBps, 1250)
+    const product = { id: 'honey', name: 'Miel', priceCents: 20000, costCents: 8500, active: true }
+    const seller = {
+        id: 'seller',
+        name: 'Lizeth',
+        active: true,
+        commissions: [{ productId: 'honey', rateBps: 2000 }],
+    }
+    const snapshot = saleSnapshot([product], seller, input.items)
+    assert.equal(calculateSale(snapshot.items, 0).sellerPayment, 5000)
+    assert.equal(seller.commissions[0].rateBps, 2000)
+
+    // Zero is a valid choice, and a chosen rate does not need a configured one.
+    form.set('commissionRate', '0')
+    seller.commissions = []
+    assert.equal(
+        saleSnapshot([product], seller, parseSaleInput(form).items).items[0].commissionBps,
+        0,
+    )
+    for (const invalid of ['', '-1', '100.01', '2.999', 'NaN']) {
+        form.set('commissionRate', invalid)
+        assert.equal(parseSaleInput(form), null)
+    }
+    form.delete('commissionRate')
+    assert.equal(parseSaleInput(form), null)
 })
 
 test('sale input validates calendar dates, quantities, duplicate products and card rate', () => {

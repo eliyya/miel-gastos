@@ -32,7 +32,15 @@ import {
     type CatalogSeller,
 } from '@/lib/sales'
 
-type Row = { key: number; productId: string; quantity: string; unitPrice?: string }
+type Row = {
+    key: number
+    productId: string
+    quantity: string
+    unitPrice?: string
+    commissionRate?: string
+}
+
+const commissionText = (bps?: number) => (bps === undefined ? '' : (bps / 100).toFixed(2))
 
 export function SaleDialog({
     products,
@@ -71,12 +79,23 @@ export function SaleDialog({
                   quantity: Number(r.quantity),
                   unitPriceCents:
                       r.unitPrice === undefined ? undefined : (parseHundredths(r.unitPrice) ?? 0),
+                  commissionBps:
+                      r.commissionRate === undefined
+                          ? undefined
+                          : (parseHundredths(r.commissionRate, 10_000) ?? 0),
               })),
           )
         : null
     const missingCommission =
         !!seller &&
-        rows.some(r => r.productId && !seller.commissions.some(c => c.productId === r.productId))
+        rows.some(
+            r =>
+                r.productId &&
+                !r.commissionRate &&
+                !seller.commissions.some(c => c.productId === r.productId),
+        )
+    const catalogCommission = (row: Row) =>
+        seller?.commissions.find(c => c.productId === row.productId)?.rateBps
     const previewItems = rows.map(row => {
         const product = products.find(p => p.id === row.productId)
         return {
@@ -87,7 +106,9 @@ export function SaleDialog({
                     : (parseHundredths(row.unitPrice) ?? 0),
             unitCostCents: product?.costCents ?? 0,
             commissionBps:
-                seller?.commissions.find(c => c.productId === row.productId)?.rateBps ?? 0,
+                row.commissionRate === undefined
+                    ? (catalogCommission(row) ?? 0)
+                    : (parseHundredths(row.commissionRate, 10_000) ?? 0),
         }
     })
     const totals = calculateSale(
@@ -221,7 +242,16 @@ export function SaleDialog({
                                             <Select
                                                 name="sellerId"
                                                 value={sellerId || null}
-                                                onValueChange={value => setSellerId(value ?? '')}
+                                                onValueChange={value => {
+                                                    setSellerId(value ?? '')
+                                                    // Each seller has their own rates, so custom ones no longer apply.
+                                                    setRows(current =>
+                                                        current.map(r => ({
+                                                            ...r,
+                                                            commissionRate: undefined,
+                                                        })),
+                                                    )
+                                                }}
                                                 required
                                                 items={sellers.map(s => ({
                                                     value: s.id,
@@ -253,8 +283,8 @@ export function SaleDialog({
                                                 key={row.key}
                                                 className="min-w-0 rounded-xl border bg-background/40 p-4"
                                             >
-                                                <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_90px_160px_90px_40px]">
-                                                    <div className="col-span-2 grid min-w-0 gap-2 text-sm sm:col-span-1">
+                                                <div className="grid grid-cols-2 items-end gap-3 lg:grid-cols-[minmax(0,1fr)_90px_160px_120px_150px]">
+                                                    <div className="col-span-2 grid min-w-0 gap-2 text-sm lg:col-span-1">
                                                         <label htmlFor={`${id}-product-${row.key}`}>
                                                             Producto {i + 1} *
                                                         </label>
@@ -265,6 +295,7 @@ export function SaleDialog({
                                                                 updateRow(row.key, {
                                                                     productId: value ?? '',
                                                                     unitPrice: undefined,
+                                                                    commissionRate: undefined,
                                                                 })
                                                             }
                                                             required
@@ -349,28 +380,62 @@ export function SaleDialog({
                                                             }
                                                         />
                                                     </div>
-                                                    <div className="text-sm">
-                                                        <p className="text-xs text-muted-foreground">
-                                                            Subtotal
-                                                        </p>
-                                                        <p className="py-2 font-medium tabular-nums">
-                                                            {formatMoney(totals.lines[i].subtotal)}
-                                                        </p>
+                                                    <label className="grid min-w-0 gap-2 text-sm">
+                                                        Comisión *
+                                                        <InputGroup>
+                                                            <InputGroupInput
+                                                                type="number"
+                                                                name="commissionRate"
+                                                                min={0}
+                                                                max={100}
+                                                                step="0.01"
+                                                                required
+                                                                value={
+                                                                    row.commissionRate ??
+                                                                    commissionText(
+                                                                        catalogCommission(row),
+                                                                    )
+                                                                }
+                                                                onChange={e =>
+                                                                    updateRow(row.key, {
+                                                                        commissionRate:
+                                                                            e.target.value,
+                                                                    })
+                                                                }
+                                                            />
+                                                            <InputGroupAddon>
+                                                                <Percent aria-hidden="true" />
+                                                            </InputGroupAddon>
+                                                        </InputGroup>
+                                                    </label>
+                                                    <div className="flex min-w-0 items-end justify-between gap-2">
+                                                        <div className="min-w-0 text-sm">
+                                                            <p className="text-xs text-muted-foreground">
+                                                                Subtotal
+                                                            </p>
+                                                            <p className="py-2 font-medium tabular-nums">
+                                                                {formatMoney(
+                                                                    totals.lines[i].subtotal,
+                                                                )}
+                                                            </p>
+                                                        </div>
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            disabled={rows.length === 1}
+                                                            aria-label={`Quitar producto ${i + 1}`}
+                                                            onClick={() =>
+                                                                setRows(
+                                                                    rows.filter(
+                                                                        r => r.key !== row.key,
+                                                                    ),
+                                                                )
+                                                            }
+                                                        >
+                                                            <Trash2 />
+                                                        </Button>
                                                     </div>
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        disabled={rows.length === 1}
-                                                        aria-label={`Quitar producto ${i + 1}`}
-                                                        onClick={() =>
-                                                            setRows(
-                                                                rows.filter(r => r.key !== row.key),
-                                                            )
-                                                        }
-                                                    >
-                                                        <Trash2 />
-                                                    </Button>
                                                 </div>
                                             </div>
                                         ))}
@@ -425,8 +490,9 @@ export function SaleDialog({
                                     </div>
                                     {missingCommission && (
                                         <p role="alert" className="text-sm text-destructive">
-                                            Falta configurar la comisión del vendedor para uno de
-                                            los productos en Catálogos. Usa 0% si no cobra comisión.
+                                            El vendedor no tiene comisión configurada para uno de
+                                            los productos. Escríbela aquí o en Catálogos; usa 0% si
+                                            no cobra.
                                         </p>
                                     )}
                                     <dl className="grid grid-cols-2 gap-4 rounded-lg bg-muted/50 p-4 sm:grid-cols-3">

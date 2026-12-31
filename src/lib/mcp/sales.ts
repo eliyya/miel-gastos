@@ -31,16 +31,19 @@ export async function createSale(userId: string, input: CreateSaleInput) {
             const productIds = input.items.map(item => item.productId)
             const products = await tx.orm.public.Product.where(p => p.id.in(productIds)).all()
 
-            for (const id of productIds) {
+            for (const { productId: id, commissionPercent } of input.items) {
                 const product = products.find(p => p.id === id)
                 if (!product?.active) {
                     throw new ToolError(
                         `El producto ${id} no existe o está inactivo. Revisa get_catalog.`,
                     )
                 }
-                if (!seller.commissions.some(c => c.productId === id)) {
+                if (
+                    commissionPercent === undefined &&
+                    !seller.commissions.some(c => c.productId === id)
+                ) {
                     throw new ToolError(
-                        `${seller.name} no tiene comisión configurada para ${product.name}. Configúrala en la app (0% si no cobra).`,
+                        `${seller.name} no tiene comisión configurada para ${product.name}. Pregunta cuál usar e indícala en commissionPercent (0 si no cobra).`,
                     )
                 }
             }
@@ -55,6 +58,10 @@ export async function createSale(userId: string, input: CreateSaleInput) {
                         item.unitPrice === undefined
                             ? undefined
                             : pesosToCents(item.unitPrice, 100_000_000)!,
+                    commissionBps:
+                        item.commissionPercent === undefined
+                            ? undefined
+                            : parseHundredths(item.commissionPercent, 10_000)!,
                 })),
             )
             if (!snapshot) throw new ToolError('Revisa los productos y el vendedor de la venta.')

@@ -130,6 +130,15 @@ export const createSaleSchema = z.object({
                     })
                     .optional()
                     .describe('Precio unitario en pesos. Si falta, es el del catálogo.'),
+                commissionPercent: z
+                    .number()
+                    .refine(value => parseHundredths(value, 10_000) !== null, {
+                        error: 'La comisión debe estar entre 0 y 100, con hasta dos decimales.',
+                    })
+                    .optional()
+                    .describe(
+                        'Comisión del vendedor en porcentaje, solo para esta venta. Si falta, es la del catálogo.',
+                    ),
             }),
         )
         .min(1)

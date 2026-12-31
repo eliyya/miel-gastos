@@ -30,6 +30,7 @@ Para darles otros permisos hay que crear un token nuevo y revocar el anterior.
 - Los importes son pesos mexicanos con hasta dos decimales, sin separador de miles.
 - Las fechas son `YYYY-MM-DD` en la hora de la Ciudad de México.
 - Las ventas usan los precios, costos y comisiones del catálogo, como en la app.
+  `unitPrice` y `commissionPercent` los cambian solo para esa venta.
 - Eliminar solo marca el registro, así que se puede restaurar. Con `deleted: true`,
   los listados muestran lo eliminado.
 

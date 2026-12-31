@@ -62,6 +62,7 @@ export function parseSaleInput(form: FormData) {
     const productIds = form.getAll('productId').map(String)
     const quantities = form.getAll('quantity').map(String)
     const prices = form.getAll('unitPrice').map(value => parseHundredths(value))
+    const commissions = form.getAll('commissionRate').map(value => parseHundredths(value, 10_000))
     if (
         !/^\d{4}-\d{2}-\d{2}$/.test(soldAt) ||
         !Number.isFinite(Date.parse(soldAt)) ||
@@ -75,6 +76,8 @@ export function parseSaleInput(form: FormData) {
         productIds.length !== quantities.length ||
         prices.length !== productIds.length ||
         prices.some(price => price === null) ||
+        commissions.length !== productIds.length ||
+        commissions.some(rate => rate === null) ||
         new Set(productIds).size !== productIds.length ||
         quantities.some(q => !/^\d+$/.test(q) || Number(q) < 1 || Number(q) > 10_000)
     ) {
@@ -90,6 +93,7 @@ export function parseSaleInput(form: FormData) {
             productId,
             quantity: Number(quantities[i]),
             unitPriceCents: prices[i]!,
+            commissionBps: commissions[i]!,
         })),
     }
 }
@@ -97,19 +101,27 @@ export function parseSaleInput(form: FormData) {
 export function saleSnapshot(
     products: CatalogProduct[],
     seller: CatalogSeller,
-    rows: { productId: string; quantity: number; unitPriceCents?: number }[],
+    rows: {
+        productId: string
+        quantity: number
+        unitPriceCents?: number
+        commissionBps?: number
+    }[],
 ) {
     const items = rows.map(row => {
         const product = products.find(p => p.id === row.productId && p.active)
-        const commission = seller.commissions.find(c => c.productId === row.productId)
-        if (!product || !seller.active || !commission) return null
+        // A rate chosen for this sale replaces the catalog one, which may not be configured.
+        const commissionBps =
+            row.commissionBps ??
+            seller.commissions.find(c => c.productId === row.productId)?.rateBps
+        if (!product || !seller.active || commissionBps === undefined) return null
         return {
             productId: product.id,
             productName: product.name,
             quantity: row.quantity,
             unitPriceCents: row.unitPriceCents ?? product.priceCents,
             unitCostCents: product.costCents,
-            commissionBps: commission.rateBps,
+            commissionBps,
         }
     })
     if (items.some(item => item === null)) return null

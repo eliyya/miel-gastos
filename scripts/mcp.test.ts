@@ -203,6 +203,9 @@ test('valida las ventas antes de registrarlas', async () => {
         { items: [{ ...item, quantity: 1.5 }] },
         { items: [{ ...item, unitPrice: -1 }] },
         { items: [{ ...item, unitPrice: '10.999' }] },
+        { items: [{ ...item, commissionPercent: -1 }] },
+        { items: [{ ...item, commissionPercent: 100.01 }] },
+        { items: [{ ...item, commissionPercent: 5.555 }] },
         { cardRatePercent: 101 },
         { soldAt: '31/12/2026' },
     ]) {
