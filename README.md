@@ -16,6 +16,8 @@ Todos los usuarios creados manualmente trabajan sobre la misma libreta del negoc
 
 ## Desarrollo
 
+Requiere Node.js 26 (`.nvmrc`).
+
 ```bash
 pnpm install
 pnpm db:migrate
@@ -103,7 +105,7 @@ La comisión se redondea al centavo por partida y la tarjeta sobre el subtotal t
 La ganancia es el margen de la venta; no descuenta de nuevo los gastos de la libreta.
 
 Aplicar el esquema antes de usar estas pantallas: `pnpm exec prisma7 migrate deploy`.
-Pruebas de cálculos: `node --test scripts/sales.test.mjs` (Node 24).
+Pruebas de cálculos: `node --test scripts/sales.test.mjs` (Node 26).
 
 ## Webhook de EasyStore
 
