@@ -174,3 +174,32 @@ test('las consultas son de solo lectura, con valores predeterminados y rangos vÃ
     assert.equal(calls.length, queries.length)
     await client.close()
 })
+
+test('valida las ventas antes de registrarlas', async () => {
+    const { calls, handle } = harness()
+    const client = await connect(handle)
+    const item = { productId: 'p1', quantity: 2 }
+    const sale = (change: object) =>
+        client.callTool({
+            name: 'create_sale',
+            arguments: { sellerId: 'v1', items: [item], ...change },
+        })
+    for (const change of [
+        { sellerId: '' },
+        { items: [] },
+        { items: [item, item] },
+        { items: [{ ...item, quantity: 0 }] },
+        { items: [{ ...item, quantity: 1.5 }] },
+        { items: [{ ...item, unitPrice: -1 }] },
+        { items: [{ ...item, unitPrice: '10.999' }] },
+        { cardRatePercent: 101 },
+        { soldAt: '31/12/2026' },
+    ]) {
+        assert.equal((await sale(change)).isError, true, JSON.stringify(change))
+    }
+    assert.equal(calls.length, 0)
+
+    assert.notEqual((await sale({})).isError, true)
+    assert.deepEqual(calls[0].input, { sellerId: 'v1', paidByCard: false, items: [item] })
+    await client.close()
+})

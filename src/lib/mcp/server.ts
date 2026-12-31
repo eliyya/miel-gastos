@@ -7,12 +7,14 @@ import {
     contactsSchema,
     createAdminSchema,
     createExpenseSchema,
+    createSaleSchema,
     listExpensesSchema,
     listSalesSchema,
     summarySchema,
     type CatalogInput,
     type CreateAdminInput,
     type CreateExpenseInput,
+    type CreateSaleInput,
     type ListExpensesInput,
     type ListSalesInput,
     type SummaryInput,
@@ -28,6 +30,7 @@ export type McpServices = {
     getCatalog(input: CatalogInput): Promise<Result>
     listContacts(): Promise<Result>
     createExpense(input: CreateExpenseInput): Promise<Result>
+    createSale(input: CreateSaleInput): Promise<Result>
     createAdmin(input: CreateAdminInput): Promise<Result>
 }
 
@@ -146,6 +149,18 @@ export function createMcpServer(services: McpServices) {
             annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
         },
         input => services.createExpense(input),
+    )
+
+    tool(
+        'create_sale',
+        {
+            title: 'Registrar venta',
+            description:
+                'Registra una venta con uno o varios productos. Consulta antes get_catalog para obtener los IDs. Devuelve los totales calculados para confirmarlos con el usuario.',
+            inputSchema: createSaleSchema,
+            annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+        },
+        input => services.createSale(input),
     )
 
     tool(

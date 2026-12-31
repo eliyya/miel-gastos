@@ -100,3 +100,37 @@ export type ListExpensesInput = z.output<typeof listExpensesSchema>
 export type ListSalesInput = z.output<typeof listSalesSchema>
 export type SummaryInput = z.output<typeof summarySchema>
 export type CatalogInput = z.output<typeof catalogSchema>
+
+export const createSaleSchema = z.object({
+    soldAt: dateSchema.optional().describe('Fecha de la venta (YYYY-MM-DD). Si falta, es hoy.'),
+    sellerId: z.string().trim().min(1).describe('ID del vendedor, según get_catalog.'),
+    customer: z.string().trim().max(160).nullish().describe('Nombre del cliente.'),
+    paidByCard: z.boolean().default(false).describe('Si se pagó con tarjeta.'),
+    cardRatePercent: z
+        .number()
+        .refine(value => parseHundredths(value, 10_000) !== null, {
+            error: 'La tasa debe estar entre 0 y 100, con hasta dos decimales.',
+        })
+        .optional()
+        .describe('Tasa de la tarjeta en porcentaje. Solo con paidByCard; si falta, es 4.06.'),
+    items: z
+        .array(
+            z.object({
+                productId: z.string().trim().min(1).describe('ID del producto, según get_catalog.'),
+                quantity: z.int().min(1).max(10_000),
+                unitPrice: pesosSchema
+                    .refine(value => pesosToCents(value, 100_000_000) !== null, {
+                        error: 'El precio no puede ser negativo y admite hasta dos decimales.',
+                    })
+                    .optional()
+                    .describe('Precio unitario en pesos. Si falta, es el del catálogo.'),
+            }),
+        )
+        .min(1)
+        .max(100)
+        .refine(items => new Set(items.map(item => item.productId)).size === items.length, {
+            error: 'No repitas productos: suma sus cantidades en un solo renglón.',
+        }),
+})
+
+export type CreateSaleInput = z.output<typeof createSaleSchema>

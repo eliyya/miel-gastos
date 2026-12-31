@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { hashPassword } from '@/lib/auth'
 import { ToolError } from '@/lib/mcp/errors'
 import { getCatalog, getSummary, listContacts, listExpenses, listSales } from '@/lib/mcp/queries'
+import { createSale } from '@/lib/mcp/sales'
 import { pesosToCents } from '@/lib/mcp/schemas'
 import type { McpServices } from '@/lib/mcp/server'
 import { prisma } from '@/lib/prisma'
@@ -16,6 +17,7 @@ export function createMcpServices(userId: string): McpServices {
         getSummary,
         getCatalog,
         listContacts,
+        createSale: input => createSale(userId, input),
 
         async createExpense(input) {
             const user = input.userEmail
