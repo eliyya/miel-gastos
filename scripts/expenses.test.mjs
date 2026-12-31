@@ -13,7 +13,7 @@ const compiled = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText
 
-function harness({ authenticated = true } = {}) {
+function harness({ authenticated = true, failing = false } = {}) {
     const writes = []
     const invalidated = []
     const exports = {}
@@ -44,8 +44,26 @@ function harness({ authenticated = true } = {}) {
                     async create(query) {
                         writes.push(query)
                     },
-                    async deleteMany(query) {
+                    async updateMany(query) {
+                        if (failing) throw new Error('database')
                         writes.push(query)
+                    },
+                },
+            },
+        },
+        '@/lib/prisma8': {
+            prisma8: {
+                orm: {
+                    public: {
+                        Expense: {
+                            where: where => ({
+                                async updateAndCount(data) {
+                                    if (failing) throw new Error('database')
+                                    writes.push({ where, data })
+                                    return where.id === 'missing' ? 0 : 1
+                                },
+                            }),
+                        },
                     },
                 },
             },
@@ -102,13 +120,39 @@ test('expense page submission and validation redirect to its new route', async (
     assert.equal(h.writes.length, 1)
 })
 
-test('expense deletion returns to the listing and refreshes the dashboard', async () => {
+test('expense deletion only marks the expense and refreshes both pages', async () => {
     const h = harness()
-    const form = new FormData()
-    form.set('id', 'expense-1')
-    await assert.rejects(h.deleteExpenseAction(form), error => error.path === '/expenses')
+    assert.equal((await h.deleteExpenseAction('expense-1')).error, undefined)
     assert.equal(h.writes[0].where.id, 'expense-1')
+    assert.equal(h.writes[0].where.deletedAt, null)
+    assert.ok(h.writes[0].data.deletedAt instanceof Date)
     assert.deepEqual(h.invalidated, ['/', '/expenses'])
+})
+
+test('undoing a deletion clears the mark and refreshes both pages', async () => {
+    const h = harness()
+    assert.equal((await h.restoreExpenseAction('expense-1')).error, undefined)
+    assert.equal(h.writes[0].where.id, 'expense-1')
+    assert.equal(h.writes[0].data.deletedAt, null)
+    assert.deepEqual(h.invalidated, ['/', '/expenses'])
+})
+
+test('failed or invalid deletions and restorations report an error', async () => {
+    const failing = harness({ failing: true })
+    assert.ok((await failing.deleteExpenseAction('expense-1')).error)
+    assert.ok((await failing.restoreExpenseAction('expense-1')).error)
+    const h = harness()
+    assert.ok((await h.restoreExpenseAction('missing')).error)
+    assert.ok((await h.deleteExpenseAction({ not: '' })).error)
+    assert.ok((await h.restoreExpenseAction({ not: '' })).error)
+    assert.equal(h.invalidated.length, 0)
+})
+
+test('deleting and restoring require authentication', async () => {
+    const h = harness({ authenticated: false })
+    await assert.rejects(h.deleteExpenseAction('expense-1'), /unauthorized/)
+    await assert.rejects(h.restoreExpenseAction('expense-1'), /unauthorized/)
+    assert.equal(h.writes.length, 0)
 })
 
 test('dashboard expense submission still requires authentication', async () => {

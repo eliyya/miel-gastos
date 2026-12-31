@@ -38,7 +38,7 @@ import {
     type Granularity,
 } from '@/lib/statistics'
 
-export const metadata: Metadata = { title: 'Estadísticas · Miel' }
+export const metadata: Metadata = { title: 'Estadísticas · Martín del Campo' }
 type Params = { start?: string | string[]; end?: string | string[]; group?: string | string[] }
 const groupingNames = { day: 'día', month: 'mes', year: 'año' }
 const signedClass = (value: number) => (value < 0 ? 'text-destructive' : 'text-emerald-700')
@@ -103,7 +103,7 @@ export default async function StatisticsPage({ searchParams }: { searchParams: P
     const [sales, expenses] = await prisma.$transaction(
         [
             prisma.sale.findMany({
-                where: { soldAt: { gte: start, lte: end } },
+                where: { deletedAt: null, soldAt: { gte: start, lte: end } },
                 select: {
                     soldAt: true,
                     createdAt: true,
@@ -125,6 +125,7 @@ export default async function StatisticsPage({ searchParams }: { searchParams: P
             }),
             prisma.expense.findMany({
                 where: {
+                    deletedAt: null,
                     spentAt: {
                         gte: start,
                         lt: end ? new Date(end.getTime() + 2 * 86_400_000) : undefined,

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
+import { agentTokenExpiry, parseAgentScopes } from '@/lib/agent-scopes'
 import { createAgentTokenValue, getAgentTokenPrefix, hashAgentToken } from '@/lib/agent-tokens'
 import {
     createSession,
@@ -16,6 +17,7 @@ import {
 import { parseMoneyToCents } from '@/lib/format'
 import type { LoginState } from '@/lib/login-state'
 import { prisma } from '@/lib/prisma'
+import { prisma8 } from '@/lib/prisma8'
 import { createTotpSecret, verifyTotpToken } from '@/lib/totp'
 
 const emailSchema = z.string().trim().email().toLowerCase()
@@ -186,6 +188,10 @@ export async function createAgentTokenAction(
 ) {
     const user = await requireOwner()
     const name = nameSchema.parse(formString(formData, 'tokenName')) || 'Agente'
+    const scopes = parseAgentScopes(formData.getAll('scope'))
+    const expiresAt = agentTokenExpiry(formString(formData, 'expiresInDays'))
+    if (!scopes.length) return { error: 'Elige al menos un permiso.' }
+    if (expiresAt === undefined) return { error: 'Elige una caducidad válida.' }
     const token = createAgentTokenValue()
 
     await prisma.agentToken.create({
@@ -194,6 +200,8 @@ export async function createAgentTokenAction(
             tokenHash: hashAgentToken(token),
             tokenPrefix: getAgentTokenPrefix(token),
             createdById: user.id,
+            scopes,
+            expiresAt,
         },
     })
 
@@ -285,17 +293,41 @@ export async function createExpenseAction(formData: FormData) {
     redirect(result.error ? '/expenses?error=expense' : '/expenses')
 }
 
-export async function deleteExpenseAction(formData: FormData) {
+// Expenses are only marked as deleted so that the deletion can be undone.
+export async function deleteExpenseAction(id: string): Promise<{ error?: string }> {
     await requireTotpUser()
-    const id = formString(formData, 'id')
+    const expenseId = z.string().min(1).safeParse(id)
+    if (!expenseId.success) return { error: 'No encontramos ese gasto.' }
 
-    await prisma.expense.deleteMany({
-        where: {
-            id,
-        },
-    })
+    try {
+        await prisma.expense.updateMany({
+            where: { id: expenseId.data, deletedAt: null },
+            data: { deletedAt: new Date() },
+        })
+    } catch {
+        return { error: 'No se pudo eliminar el gasto. Inténtalo de nuevo.' }
+    }
 
     revalidatePath('/')
     revalidatePath('/expenses')
-    redirect('/expenses')
+    return {}
+}
+
+export async function restoreExpenseAction(id: string): Promise<{ error?: string }> {
+    await requireTotpUser()
+    const expenseId = z.string().min(1).safeParse(id)
+    if (!expenseId.success) return { error: 'No encontramos ese gasto.' }
+
+    try {
+        const restored = await prisma8.orm.public.Expense.where({
+            id: expenseId.data,
+        }).updateAndCount({ deletedAt: null })
+        if (!restored) return { error: 'Ese gasto ya no existe.' }
+    } catch {
+        return { error: 'No se pudo restaurar el gasto. Inténtalo de nuevo.' }
+    }
+
+    revalidatePath('/')
+    revalidatePath('/expenses')
+    return {}
 }

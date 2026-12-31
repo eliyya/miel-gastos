@@ -1,7 +1,6 @@
-import { Trash2 } from 'lucide-react'
 import { Suspense, cache } from 'react'
 
-import { deleteExpenseAction } from '@/app/actions'
+import { deleteExpenseAction, restoreExpenseAction } from '@/app/actions'
 import { AppShell } from '@/components/app-shell'
 import { EmptyState } from '@/components/empty-state'
 import { ExpenseDialog } from '@/components/expense-dialog'
@@ -17,6 +16,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table'
+import { UndoableDeleteMenu } from '@/components/undoable-delete-menu'
 import { requireTotpUser } from '@/lib/auth'
 import { last30Days } from '@/lib/chart-range'
 import { formatDate, formatMoney } from '@/lib/format'
@@ -68,7 +68,7 @@ async function MonthlyExpenses() {
     const rangeStart = new Date(`${start}T00:00:00-06:00`)
     const rangeEnd = new Date(`${endExclusive}T00:00:00-06:00`)
     const monthExpenses = await prisma.expense.findMany({
-        where: { spentAt: { gte: rangeStart, lt: rangeEnd } },
+        where: { deletedAt: null, spentAt: { gte: rangeStart, lt: rangeEnd } },
         select: { spentAt: true, amountCents: true, currency: true },
     })
 
@@ -84,6 +84,7 @@ async function MonthlyExpenses() {
 async function RecentExpenses() {
     await getUser()
     const expenses = await prisma.expense.findMany({
+        where: { deletedAt: null },
         include: { user: { select: { name: true, email: true } } },
         orderBy: [{ spentAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
         take: 40,
@@ -162,17 +163,15 @@ async function RecentExpenses() {
                                         {registrationDate.format(expense.createdAt)}
                                     </TableCell>
                                     <TableCell>
-                                        <form action={deleteExpenseAction}>
-                                            <input type="hidden" name="id" value={expense.id} />
-                                            <Button
-                                                type="submit"
-                                                variant="ghost"
-                                                size="icon-sm"
-                                                aria-label={`Eliminar gasto: ${expense.description}`}
-                                            >
-                                                <Trash2 />
-                                            </Button>
-                                        </form>
+                                        <UndoableDeleteMenu
+                                            id={expense.id}
+                                            label={`Acciones del gasto: ${expense.description}`}
+                                            detail={`${expense.description} · ${formatMoney(expense.amountCents, expense.currency)}`}
+                                            deletedTitle="Gasto eliminado"
+                                            restoredTitle="Gasto restaurado"
+                                            deleteAction={deleteExpenseAction}
+                                            restoreAction={restoreExpenseAction}
+                                        />
                                     </TableCell>
                                 </TableRow>
                             ))}

@@ -1,6 +1,6 @@
-# Gastos de Miel
+# Martín del Campo
 
-App interna para registrar gastos del negocio de miel Martin del Campo.
+App interna para administrar el negocio de miel Martín del Campo: gastos, ventas y estadísticas.
 Todos los usuarios creados manualmente trabajan sobre la misma libreta del negocio.
 
 ## Stack
@@ -15,6 +15,8 @@ Todos los usuarios creados manualmente trabajan sobre la misma libreta del negoc
 - Sesiones con correo, contrasena y TOTP
 
 ## Desarrollo
+
+Requiere Node.js 26 (`.nvmrc`).
 
 ```bash
 pnpm install
@@ -52,6 +54,10 @@ La sección de gastos tiene su propia ruta, `/expenses`, con el diálogo de regi
 responsable y fecha de registro. `/statistics` redirige al inicio conservando los filtros
 de los enlaces anteriores.
 
+Un gasto se elimina desde el menú «⋯» de su fila. El aviso permite deshacerlo durante
+10 segundos. El registro se oculta con `deletedAt`, pero permanece en la base de datos y
+en los respaldos.
+
 ## Flujo de usuario
 
 1. Crea usuarios manualmente desde consola.
@@ -72,10 +78,11 @@ La tasa de tarjeta inicia en 4.06% y puede cambiarse. El modal calcula una vista
 el servidor valida los datos y guarda todos los valores históricos en una transacción.
 Si el catálogo cambia durante la captura, solicita revisar los nuevos importes.
 El precio unitario se puede ajustar por partida para dar un precio especial (incluido
-cero para cortesías), sin modificar el catálogo. Los costos y porcentajes se obtienen
-del servidor; las comisiones se calculan sobre el importe efectivamente vendido.
-Cada venta puede eliminarse desde la tabla mediante un modal de confirmación
-asíncrono. Espera la respuesta, muestra errores y elimina también sus partidas;
+cero para cortesías), y también la comisión del vendedor (de 0 a 100%), sin modificar
+el catálogo. Si el vendedor no tiene comisión configurada para un producto, se escribe
+en la venta. Los costos se obtienen del servidor; las comisiones se calculan sobre el importe efectivamente vendido.
+Cada venta puede eliminarse desde el menú «⋯» de su fila, con un aviso para deshacerlo
+durante 10 segundos. Como los gastos, se oculta con `deletedAt` y conserva sus partidas;
 los totales se actualizan al terminar.
 
 `/sales/catalog` permite administrar productos, vendedores y porcentajes por
@@ -99,7 +106,7 @@ La comisión se redondea al centavo por partida y la tarjeta sobre el subtotal t
 La ganancia es el margen de la venta; no descuenta de nuevo los gastos de la libreta.
 
 Aplicar el esquema antes de usar estas pantallas: `pnpm exec prisma7 migrate deploy`.
-Pruebas de cálculos: `node --test scripts/sales.test.mjs` (Node 24).
+Pruebas de cálculos: `node --test scripts/sales.test.mjs` (Node 26).
 
 ## Webhook de EasyStore
 
@@ -111,8 +118,14 @@ secreto y el mapeo de IDs externos. Un OWNER genera el secreto de una sola vista
 y activa o desactiva el webhook desde Mi cuenta (`/settings`). Requiere aplicar
 las migraciones y configurar `EASYSTORE_WEBHOOK_ENCRYPTION_KEY` en el servidor;
 la integración empieza desactivada. El campo `seller.external_id` debe coincidir
-con el ID de un vendedor existente de Miel Gastos. La venta se atribuye al
+con el ID de un vendedor existente de Martín del Campo. La venta se atribuye al
 usuario vinculado a ese vendedor o, si no tiene uno, al owner más antiguo.
+
+## Agentes (MCP)
+
+Un agente puede consultar y administrar el negocio en `/api/mcp` con un token
+creado en Mi cuenta (`/settings`), limitado por permisos y caducidad. Consulta
+[`docs/mcp.md`](docs/mcp.md).
 
 ## Usuarios
 

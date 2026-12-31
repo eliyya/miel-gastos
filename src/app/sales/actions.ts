@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 
 import { requireTotpUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { prisma8 } from '@/lib/prisma8'
 import {
     calculateSale,
     parseHundredths,
@@ -14,15 +15,43 @@ import {
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? '').trim()
 
+const isSaleId = (id: unknown) => typeof id === 'string' && !!id.trim() && id.length <= 128
+
+// Sales are only marked as deleted, keeping their items, so that it can be undone.
 export async function deleteSaleAction(id: string): Promise<SalesFormState> {
     await requireTotpUser()
-    if (typeof id !== 'string' || !id.trim() || id.length > 128)
-        return { error: 'La venta no es válida.' }
-    // SaleItem is removed by the database's ON DELETE CASCADE; retries are harmless.
-    await prisma.sale.deleteMany({ where: { id } })
+    if (!isSaleId(id)) return { error: 'La venta no es válida.' }
+
+    try {
+        await prisma.sale.updateMany({
+            where: { id, deletedAt: null },
+            data: { deletedAt: new Date() },
+        })
+    } catch {
+        return { error: 'No se pudo eliminar la venta. Inténtalo de nuevo.' }
+    }
+
     revalidatePath('/sales')
     revalidatePath('/')
     return { success: 'Venta eliminada correctamente.' }
+}
+
+export async function restoreSaleAction(id: string): Promise<SalesFormState> {
+    await requireTotpUser()
+    if (!isSaleId(id)) return { error: 'La venta no es válida.' }
+
+    try {
+        const restored = await prisma8.orm.public.Sale.where({ id }).updateAndCount({
+            deletedAt: null,
+        })
+        if (!restored) return { error: 'Esa venta ya no existe.' }
+    } catch {
+        return { error: 'No se pudo restaurar la venta. Inténtalo de nuevo.' }
+    }
+
+    revalidatePath('/sales')
+    revalidatePath('/')
+    return { success: 'Venta restaurada correctamente.' }
 }
 
 export async function createSaleAction(form: FormData): Promise<SalesFormState> {
@@ -30,7 +59,7 @@ export async function createSaleAction(form: FormData): Promise<SalesFormState> 
     const input = parseSaleInput(form)
     if (!input)
         return {
-            error: 'Revisa fecha, vendedor, tasa, cantidades y precios. Usa precios no negativos con hasta dos decimales y no repitas productos.',
+            error: 'Revisa fecha, vendedor, tasa, cantidades, precios y comisiones. Usa precios no negativos y comisiones de 0 a 100%, con hasta dos decimales, y no repitas productos.',
         }
 
     const result = await prisma.$transaction(
@@ -49,11 +78,11 @@ export async function createSaleAction(form: FormData): Promise<SalesFormState> 
             const snapshot = saleSnapshot(products, seller, input.items)
             if (!snapshot)
                 return {
-                    error: 'Revisa que los productos estén activos y que el vendedor tenga una comisión configurada para cada uno (0% si no cobra).',
+                    error: 'Uno de los productos ya no está disponible. Actualiza el catálogo y revisa la venta.',
                 }
             if (text(form, 'snapshot') !== JSON.stringify(snapshot)) {
                 return {
-                    error: 'Cambió un precio, costo o comisión. Actualiza el catálogo y revisa los importes antes de guardar.',
+                    error: 'Cambió un nombre, precio, costo o comisión. Actualiza el catálogo y revisa los importes antes de guardar.',
                 }
             }
             const totals = calculateSale(snapshot.items, input.cardRateBps)

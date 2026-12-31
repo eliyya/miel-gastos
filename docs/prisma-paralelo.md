@@ -1,7 +1,7 @@
 # Prisma 7 y Prisma 8 en paralelo
 
 Prisma 7 atiende las rutas actuales y administra las migraciones en
-`prisma/migrations`. Prisma 8 está instalado como versión candidata y dispone de
+`prisma/migrations`. Prisma 8 está instalado en su versión estable y dispone de
 un cliente independiente para incorporar nuevas consultas gradualmente.
 
 Las dos versiones usan `DATABASE_URL` y el esquema `prisma/schema.prisma`.
@@ -42,8 +42,11 @@ const users8 = await prisma8.orm.public.User.select('id').all()
 ```
 
 Prisma 8 tiene una API de consultas diferente. Los campos `DateTime` del esquema
-compartido se representan como cadenas en su cliente, mientras Prisma 7 devuelve
-objetos `Date`. Revisa esas diferencias al trasladar una consulta.
+compartido son objetos `Date` en ambos clientes, pero los `@db.Date` (como
+`Sale.soldAt`) son cadenas `YYYY-MM-DD` en Prisma 8. Revisa esas diferencias al
+trasladar una consulta.
+
+`prisma.config.ts` declara PostgreSQL 15 como versión mínima (`requiredCapabilities`).
 
 La instalación no transfiere la gestión de migraciones ni firma la base de datos
 con Prisma 8. La firma y el cambio de propietario de las migraciones son pasos

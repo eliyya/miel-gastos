@@ -21,24 +21,18 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { isInputEdited, RetornableInput } from '@/components/ui/retornable-input'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { useToastManager } from '@/components/ui/toast'
 import type { CatalogProduct, CatalogSeller, CatalogUser, SalesFormState } from '@/lib/sales'
 
 import inputIconStyles from '@/components/ui/input-icon.module.css'
 
 function Feedback({ state }: { state: SalesFormState }) {
     return (
-        <>
-            {state.error && (
-                <p role="alert" className="text-sm text-destructive">
-                    {state.error}
-                </p>
-            )}
-            {state.success && (
-                <p role="status" className="text-sm text-emerald-700">
-                    {state.success}
-                </p>
-            )}
-        </>
+        state.error && (
+            <p role="alert" className="text-sm text-destructive">
+                {state.error}
+            </p>
+        )
     )
 }
 
@@ -50,9 +44,11 @@ function ProductForm({ product }: { product?: CatalogProduct }) {
         active: product?.active ?? true,
     }
     const [values, setValues] = useState(original)
+    const toasts = useToastManager()
     const [state, action, pending] = useActionState(
         async (previous: SalesFormState, form: FormData) => {
             const result = await saveProductAction(previous, form)
+            if (result.success) toasts.add({ title: result.success })
             if (result.success && !product) setValues(original)
             return result
         },
@@ -179,9 +175,11 @@ function SellerForm({
         ),
     }
     const [values, setValues] = useState(original)
+    const toasts = useToastManager()
     const [state, action, pending] = useActionState(
         async (previous: SalesFormState, form: FormData) => {
             const result = await saveSellerAction(previous, form)
+            if (result.success) toasts.add({ title: result.success })
             if (result.success && !seller) setValues(original)
             return result
         },
