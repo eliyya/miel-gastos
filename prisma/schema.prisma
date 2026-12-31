@@ -132,6 +132,8 @@ model AgentToken {
   createdAt   DateTime  @default(now())
   lastUsedAt  DateTime?
   revokedAt   DateTime?
+  scopes      String[]  @default([])
+  expiresAt   DateTime?
   createdBy   User      @relation(fields: [createdById], references: [id], onDelete: Cascade)
 
   @@index([createdById])

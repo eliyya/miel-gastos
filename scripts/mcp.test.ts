@@ -3,6 +3,13 @@ import test from 'node:test'
 
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 
+import {
+    AGENT_SCOPES,
+    agentTokenExpiry,
+    isAgentTokenActive,
+    parseAgentScopes,
+    type AgentScope,
+} from '../src/lib/agent-scopes.ts'
 import { ToolError } from '../src/lib/mcp/errors.ts'
 import { createMcpHttpHandler } from '../src/lib/mcp/http.ts'
 import type { McpServices } from '../src/lib/mcp/server.ts'
@@ -10,7 +17,10 @@ import type { McpServices } from '../src/lib/mcp/server.ts'
 const ENDPOINT = 'http://localhost/api/mcp'
 type Call = { name: string; input: unknown }
 
-function harness(overrides: Partial<McpServices> = {}) {
+function harness(
+    overrides: Partial<McpServices> = {},
+    scopes: AgentScope[] = AGENT_SCOPES.map(scope => scope.id),
+) {
     const calls: Call[] = []
     // Records every call, so that the tests can check what would reach the database.
     const services = new Proxy(overrides as McpServices, {
@@ -26,6 +36,7 @@ function harness(overrides: Partial<McpServices> = {}) {
     })
     const handle = createMcpHttpHandler({
         authenticate: async authorization => (authorization === 'Bearer valido' ? 'token' : null),
+        scopes: () => scopes,
         services: () => services,
     })
     return { calls, handle }
@@ -223,4 +234,45 @@ test('eliminar se anuncia como destructivo y exige un ID', async () => {
         ['deleteExpense', 'restoreExpense', 'deleteSale', 'restoreSale'],
     )
     await client.close()
+})
+
+test('cada permiso muestra solo sus herramientas', async () => {
+    const expected: Record<AgentScope, string[]> = {
+        read: ['list_expenses', 'list_sales', 'get_summary', 'get_catalog', 'list_contacts'],
+        expenses: ['create_expense'],
+        sales: ['create_sale'],
+        delete: ['delete_expense', 'restore_expense', 'delete_sale', 'restore_sale'],
+        admins: ['create_admin_user'],
+    }
+    for (const { id } of AGENT_SCOPES) {
+        const { calls, handle } = harness({}, [id])
+        const client = await connect(handle)
+        const { tools } = await client.listTools()
+        assert.deepEqual(tools.map(tool => tool.name).sort(), expected[id].sort())
+
+        const forbidden = id === 'expenses' ? 'delete_expense' : 'create_expense'
+        const call = client.callTool({
+            name: forbidden,
+            arguments: { id: 'x1', amount: 1, description: 'x' },
+        })
+        await call.then(
+            result => assert.equal(result.isError, true),
+            () => {},
+        )
+        assert.equal(calls.length, 0, id)
+        await client.close()
+    }
+})
+
+test('interpreta permisos y caducidad sin conceder accesos por error', () => {
+    const now = new Date('2026-12-31T00:00:00Z')
+    assert.deepEqual(parseAgentScopes(['sales', 'root', 'read']), ['read', 'sales'])
+    assert.deepEqual(parseAgentScopes([]), [])
+    assert.equal(agentTokenExpiry('30', now)?.toISOString(), '2027-01-30T00:00:00.000Z')
+    assert.equal(agentTokenExpiry('0', now), null)
+    for (const days of ['', '7', '-1', 'NaN']) assert.equal(agentTokenExpiry(days, now), undefined)
+
+    assert.equal(isAgentTokenActive({ revokedAt: null, expiresAt: null }, now), true)
+    assert.equal(isAgentTokenActive({ revokedAt: now, expiresAt: null }, now), false)
+    assert.equal(isAgentTokenActive({ revokedAt: null, expiresAt: now }, now), false)
 })

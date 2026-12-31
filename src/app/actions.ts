@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
+import { agentTokenExpiry, parseAgentScopes } from '@/lib/agent-scopes'
 import { createAgentTokenValue, getAgentTokenPrefix, hashAgentToken } from '@/lib/agent-tokens'
 import {
     createSession,
@@ -187,6 +188,10 @@ export async function createAgentTokenAction(
 ) {
     const user = await requireOwner()
     const name = nameSchema.parse(formString(formData, 'tokenName')) || 'Agente'
+    const scopes = parseAgentScopes(formData.getAll('scope'))
+    const expiresAt = agentTokenExpiry(formString(formData, 'expiresInDays'))
+    if (!scopes.length) return { error: 'Elige al menos un permiso.' }
+    if (expiresAt === undefined) return { error: 'Elige una caducidad válida.' }
     const token = createAgentTokenValue()
 
     await prisma.agentToken.create({
@@ -195,6 +200,8 @@ export async function createAgentTokenAction(
             tokenHash: hashAgentToken(token),
             tokenPrefix: getAgentTokenPrefix(token),
             createdById: user.id,
+            scopes,
+            expiresAt,
         },
     })
 

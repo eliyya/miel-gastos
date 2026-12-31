@@ -120,6 +120,12 @@ la integración empieza desactivada. El campo `seller.external_id` debe coincidi
 con el ID de un vendedor existente de Martín del Campo. La venta se atribuye al
 usuario vinculado a ese vendedor o, si no tiene uno, al owner más antiguo.
 
+## Agentes (MCP)
+
+Un agente puede consultar y administrar el negocio en `/api/mcp` con un token
+creado en Mi cuenta (`/settings`), limitado por permisos y caducidad. Consulta
+[`docs/mcp.md`](docs/mcp.md).
+
 ## Usuarios
 
 El registro publico esta cerrado. Para crear un usuario:

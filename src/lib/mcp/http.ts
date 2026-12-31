@@ -1,5 +1,6 @@
 import { createMcpHandler } from '@modelcontextprotocol/server'
 
+import type { AgentScope } from '../agent-scopes.ts'
 import { createMcpServer, type McpServices } from './server.ts'
 
 const MAX_BODY_BYTES = 256 * 1024
@@ -21,9 +22,11 @@ function hasForeignOrigin(request: Request) {
 
 export function createMcpHttpHandler<Token>({
     authenticate,
+    scopes,
     services,
 }: {
     authenticate: (authorization: string | null) => Promise<Token | null>
+    scopes: (token: Token) => AgentScope[]
     services: (token: Token) => McpServices
 }) {
     return async function handle(request: Request) {
@@ -37,7 +40,7 @@ export function createMcpHttpHandler<Token>({
         }
 
         // Nothing is kept between requests, which suits serverless deployments.
-        const handler = createMcpHandler(() => createMcpServer(services(token)), {
+        const handler = createMcpHandler(() => createMcpServer(services(token), scopes(token)), {
             maxSubscriptions: 0,
             maxRequestBodySize: MAX_BODY_BYTES,
             onerror: error => console.error('MCP', error.message),

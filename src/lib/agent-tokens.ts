@@ -1,6 +1,7 @@
 import 'server-only'
 import { createHash, randomBytes } from 'node:crypto'
 
+import { isAgentTokenActive } from '@/lib/agent-scopes'
 import { prisma } from '@/lib/prisma'
 
 const TOKEN_PREFIX = 'miel_agent'
@@ -30,7 +31,7 @@ export async function authenticateAgentToken(authorization: string | null) {
         include: { createdBy: true },
     })
 
-    if (!agentToken || agentToken.revokedAt) {
+    if (!agentToken || !isAgentTokenActive(agentToken)) {
         return null
     }
 

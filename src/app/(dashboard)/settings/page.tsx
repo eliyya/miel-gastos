@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { AGENT_SCOPES, isAgentTokenActive } from '@/lib/agent-scopes'
 import { requireTotpUser } from '@/lib/auth'
 import { getEasystoreWebhookStatus } from '@/lib/easystore-settings'
 import { formatDate } from '@/lib/format'
@@ -302,7 +303,8 @@ export default async function SettingsPage({
                                 Tokens para agentes
                             </CardTitle>
                             <CardDescription>
-                                Acceso MCP para registrar gastos y crear cuentas.
+                                Acceso MCP para que un agente consulte o administre el negocio,
+                                según los permisos que elijas.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-5">
@@ -331,10 +333,25 @@ export default async function SettingsPage({
                                                         : token.lastUsedAt
                                                           ? `Último uso ${formatDate(token.lastUsedAt)}`
                                                           : 'Sin uso registrado'}
+                                                    {token.revokedAt
+                                                        ? null
+                                                        : token.expiresAt
+                                                          ? ` · caduca ${formatDate(token.expiresAt)}`
+                                                          : ' · sin caducidad'}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    Permisos:{' '}
+                                                    {AGENT_SCOPES.filter(scope =>
+                                                        token.scopes.includes(scope.id),
+                                                    )
+                                                        .map(scope => scope.label)
+                                                        .join(' · ') || 'ninguno'}
                                                 </p>
                                             </div>
                                             {token.revokedAt ? (
                                                 <Badge variant="secondary">Revocado</Badge>
+                                            ) : !isAgentTokenActive(token) ? (
+                                                <Badge variant="secondary">Caducado</Badge>
                                             ) : (
                                                 <form action={revokeAgentTokenAction}>
                                                     <input
