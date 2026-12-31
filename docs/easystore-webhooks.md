@@ -1,6 +1,6 @@
 # Webhook de ventas de EasyStore
 
-Miel Gastos recibe eventos `sale.completed` de EasyStore en:
+Martín del Campo recibe eventos `sale.completed` de EasyStore en:
 
 ```text
 POST /api/webhooks/easystore
@@ -83,24 +83,24 @@ En EasyStore configura la URL pública HTTPS del endpoint y el secreto generado.
 ## Mapeo de catálogo
 
 Para cada producto, configura en EasyStore el campo `ID externo` con el ID que
-se muestra en `/sales/catalog` en Miel Gastos. El endpoint usa
+se muestra en `/sales/catalog` en Martín del Campo. El endpoint usa
 `external_product_id` para localizar el producto y toma de Miel el costo y la
 comisión vigentes al momento de importar la venta; esos valores quedan
 guardados como una instantánea en la venta.
 
 El vendedor se busca exclusivamente comparando `seller.external_id` con
-`Seller.id` de Miel Gastos. `seller.id` es el ID interno del usuario de
+`Seller.id` de Martín del Campo. `seller.id` es el ID interno del usuario de
 EasyStore y no se usa para buscar en Miel. Tampoco se usa el nombre para mapear
 vendedores. El nombre y las comisiones se toman del vendedor de Miel.
 
-Los impuestos no están contemplados en el modelo actual de Miel Gastos. Por
+Los impuestos no están contemplados en el modelo actual de Martín del Campo. Por
 eso solo se aceptan eventos con `tax = 0` y con subtotal/total iguales a la
 suma de sus productos.
 
 ## Reintentos e idempotencia
 
 El ID del evento se guarda en `Sale.externalEventId`, que es único. Si EasyStore
-reintenta la misma entrega, Miel Gastos responde `2xx` con `duplicate: true` y
+reintenta la misma entrega, Martín del Campo responde `2xx` con `duplicate: true` y
 no crea otra venta, aunque la original se haya eliminado en la app. Ejecuta las migraciones antes de activar el webhook:
 
 ```bash

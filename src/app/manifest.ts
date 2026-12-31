@@ -3,9 +3,9 @@ import type { MetadataRoute } from 'next'
 export default function manifest(): MetadataRoute.Manifest {
     return {
         id: '/',
-        name: 'Miel · Gastos y ventas',
-        short_name: 'Miel Gastos',
-        description: 'Registro de gastos y ventas de Martín del Campo.',
+        name: 'Martín del Campo',
+        short_name: 'Martín del Campo',
+        description: 'Administración del negocio de miel Martín del Campo.',
         lang: 'es-MX',
         start_url: '/',
         scope: '/',

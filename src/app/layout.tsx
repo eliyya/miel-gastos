@@ -21,12 +21,12 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-    title: 'Miel · Gastos y ventas',
-    description: 'Registro de gastos y ventas para el negocio de miel Martin del Campo.',
-    applicationName: 'Miel Gastos',
+    title: 'Martín del Campo',
+    description: 'Administración del negocio de miel Martín del Campo.',
+    applicationName: 'Martín del Campo',
     appleWebApp: {
         capable: true,
-        title: 'Miel Gastos',
+        title: 'Martín del Campo',
         statusBarStyle: 'default',
     },
 }

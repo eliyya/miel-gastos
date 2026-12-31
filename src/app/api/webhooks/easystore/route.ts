@@ -97,7 +97,7 @@ export async function POST(request: Request) {
 
     if (!event.seller.external_id) {
         return errorResponse(
-            'Falta seller.external_id: debe ser el ID de un vendedor de Miel Gastos.',
+            'Falta seller.external_id: debe ser el ID de un vendedor de Martín del Campo.',
             422,
         )
     }
@@ -106,7 +106,10 @@ export async function POST(request: Request) {
         include: { commissions: true },
     })
     if (!seller)
-        return errorResponse('seller.external_id no corresponde a un vendedor de Miel Gastos.', 422)
+        return errorResponse(
+            'seller.external_id no corresponde a un vendedor de Martín del Campo.',
+            422,
+        )
 
     const userId =
         seller.userId ??

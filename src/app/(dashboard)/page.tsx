@@ -38,7 +38,7 @@ import {
     type Granularity,
 } from '@/lib/statistics'
 
-export const metadata: Metadata = { title: 'Estadísticas · Miel' }
+export const metadata: Metadata = { title: 'Estadísticas · Martín del Campo' }
 type Params = { start?: string | string[]; end?: string | string[]; group?: string | string[] }
 const groupingNames = { day: 'día', month: 'mes', year: 'año' }
 const signedClass = (value: number) => (value < 0 ? 'text-destructive' : 'text-emerald-700')

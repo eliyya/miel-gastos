@@ -1,6 +1,6 @@
-# Gastos de Miel
+# Martín del Campo
 
-App interna para registrar gastos del negocio de miel Martin del Campo.
+App interna para administrar el negocio de miel Martín del Campo: gastos, ventas y estadísticas.
 Todos los usuarios creados manualmente trabajan sobre la misma libreta del negocio.
 
 ## Stack
@@ -117,7 +117,7 @@ secreto y el mapeo de IDs externos. Un OWNER genera el secreto de una sola vista
 y activa o desactiva el webhook desde Mi cuenta (`/settings`). Requiere aplicar
 las migraciones y configurar `EASYSTORE_WEBHOOK_ENCRYPTION_KEY` en el servidor;
 la integración empieza desactivada. El campo `seller.external_id` debe coincidir
-con el ID de un vendedor existente de Miel Gastos. La venta se atribuye al
+con el ID de un vendedor existente de Martín del Campo. La venta se atribuye al
 usuario vinculado a ese vendedor o, si no tiene uno, al owner más antiguo.
 
 ## Usuarios
