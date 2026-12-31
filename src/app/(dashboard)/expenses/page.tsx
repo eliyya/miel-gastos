@@ -1,9 +1,8 @@
-import { Trash2 } from 'lucide-react'
 import { Suspense, cache } from 'react'
 
-import { deleteExpenseAction } from '@/app/actions'
 import { AppShell } from '@/components/app-shell'
 import { EmptyState } from '@/components/empty-state'
+import { ExpenseActions } from '@/components/expense-actions'
 import { ExpenseDialog } from '@/components/expense-dialog'
 import { ExpenseMonthCharts } from '@/components/expense-month-charts'
 import { Badge } from '@/components/ui/badge'
@@ -68,7 +67,7 @@ async function MonthlyExpenses() {
     const rangeStart = new Date(`${start}T00:00:00-06:00`)
     const rangeEnd = new Date(`${endExclusive}T00:00:00-06:00`)
     const monthExpenses = await prisma.expense.findMany({
-        where: { spentAt: { gte: rangeStart, lt: rangeEnd } },
+        where: { deletedAt: null, spentAt: { gte: rangeStart, lt: rangeEnd } },
         select: { spentAt: true, amountCents: true, currency: true },
     })
 
@@ -84,6 +83,7 @@ async function MonthlyExpenses() {
 async function RecentExpenses() {
     await getUser()
     const expenses = await prisma.expense.findMany({
+        where: { deletedAt: null },
         include: { user: { select: { name: true, email: true } } },
         orderBy: [{ spentAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
         take: 40,
@@ -162,17 +162,14 @@ async function RecentExpenses() {
                                         {registrationDate.format(expense.createdAt)}
                                     </TableCell>
                                     <TableCell>
-                                        <form action={deleteExpenseAction}>
-                                            <input type="hidden" name="id" value={expense.id} />
-                                            <Button
-                                                type="submit"
-                                                variant="ghost"
-                                                size="icon-sm"
-                                                aria-label={`Eliminar gasto: ${expense.description}`}
-                                            >
-                                                <Trash2 />
-                                            </Button>
-                                        </form>
+                                        <ExpenseActions
+                                            id={expense.id}
+                                            description={expense.description}
+                                            amount={formatMoney(
+                                                expense.amountCents,
+                                                expense.currency,
+                                            )}
+                                        />
                                     </TableCell>
                                 </TableRow>
                             ))}

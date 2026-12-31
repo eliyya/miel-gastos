@@ -125,6 +125,7 @@ export default async function StatisticsPage({ searchParams }: { searchParams: P
             }),
             prisma.expense.findMany({
                 where: {
+                    deletedAt: null,
                     spentAt: {
                         gte: start,
                         lt: end ? new Date(end.getTime() + 2 * 86_400_000) : undefined,

@@ -52,6 +52,10 @@ La sección de gastos tiene su propia ruta, `/expenses`, con el diálogo de regi
 responsable y fecha de registro. `/statistics` redirige al inicio conservando los filtros
 de los enlaces anteriores.
 
+Un gasto se elimina desde el menú «⋯» de su fila. El aviso permite deshacerlo durante
+10 segundos. El registro se oculta con `deletedAt`, pero permanece en la base de datos y
+en los respaldos.
+
 ## Flujo de usuario
 
 1. Crea usuarios manualmente desde consola.

@@ -147,6 +147,7 @@ model Expense {
   vendor        String?
   description   String
   paymentMethod String?
+  deletedAt     DateTime?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
