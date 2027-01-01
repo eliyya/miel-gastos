@@ -19,8 +19,8 @@ import {
     SelectValue,
 } from '@/components/ui/select'
 import { useToastManager } from '@/components/ui/toast'
-import { PAYMENT_METHODS } from '@/lib/commissions'
 import { formatMoney } from '@/lib/format'
+import { PAYMENT_METHODS } from '@/lib/payment-methods'
 
 type Props = { seller: { id: string; name: string; pending: number }; today: string }
 
