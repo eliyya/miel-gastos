@@ -39,6 +39,7 @@ model User {
   sessions     Session[]
   agentTokens  AgentToken[]
   sales        Sale[]
+  commissionPayments CommissionPayment[]
   seller       Seller?
 }
 
@@ -64,6 +65,7 @@ model Seller {
   updatedAt   DateTime           @updatedAt
   commissions SellerCommission[]
   sales       Sale[]
+  payments    CommissionPayment[]
 }
 
 model SellerCommission {
@@ -109,6 +111,23 @@ model SaleItem {
   product        Product @relation(fields: [productId], references: [id], onDelete: Restrict)
 
   @@unique([saleId, productId])
+}
+
+model CommissionPayment {
+  id            String    @id @default(cuid())
+  sellerId      String
+  userId        String
+  amountCents   Int
+  paidAt        DateTime  @db.Date
+  paymentMethod String
+  note          String?
+  deletedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  seller        Seller    @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([sellerId, paidAt])
+  @@index([paidAt, createdAt])
 }
 
 model Session {

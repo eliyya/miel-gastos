@@ -19,6 +19,7 @@ export async function createDatabaseBackup() {
                 'SellerCommission', (SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY t."sellerId", t."productId"), '[]'::jsonb) FROM public."SellerCommission" t),
                 'Sale', (SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY t.id), '[]'::jsonb) FROM public."Sale" t),
                 'SaleItem', (SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY t.id), '[]'::jsonb) FROM public."SaleItem" t),
+                'CommissionPayment', (SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY t.id), '[]'::jsonb) FROM public."CommissionPayment" t),
                 'EasystoreWebhookSettings', (SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY t.id), '[]'::jsonb) FROM public."EasystoreWebhookSettings" t)
             ) AS data
         `
