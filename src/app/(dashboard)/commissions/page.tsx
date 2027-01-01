@@ -34,8 +34,8 @@ import { parseStatisticsRange, periodLabel } from '@/lib/statistics'
 
 export const metadata: Metadata = { title: 'Comisiones · Martín del Campo' }
 
-const RECENT_PAYMENTS = 40
-type Params = { start?: string | string[]; end?: string | string[] }
+const PAYMENTS_PER_PAGE = 40
+type Params = { start?: string | string[]; end?: string | string[]; page?: string | string[] }
 
 /** One transaction, so that sales and payments come from the same moment. */
 function readCommissions() {
@@ -65,7 +65,16 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
     const { sellers, sales, payments } = await readCommissions()
     const report = buildCommissions(sellers, sales, payments, error ? {} : range)
     const names = new Map(sellers.map(seller => [seller.id, seller.name]))
-    const recent = payments.slice(0, RECENT_PAYMENTS)
+    const pages = Math.max(1, Math.ceil(payments.length / PAYMENTS_PER_PAGE))
+    const page = Math.min(Math.max(1, Math.floor(Number(params.page)) || 1), pages)
+    const visiblePayments = payments.slice((page - 1) * PAYMENTS_PER_PAGE, page * PAYMENTS_PER_PAGE)
+    // Keep the chosen period while browsing the payments.
+    const pageHref = (target: number) => {
+        const query = new URLSearchParams({ page: String(target) })
+        if (!error && range.start) query.set('start', range.start)
+        if (!error && range.end) query.set('end', range.end)
+        return `/commissions?${query}`
+    }
     const owed = report.sellers.filter(seller => seller.pending > 0).length
     const filtered = !error && (range.start || range.end)
     const period = filtered ? 'En el período elegido' : 'En todo el historial'
@@ -254,13 +263,12 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
                 <CardHeader>
                     <CardTitle>Pagos registrados</CardTitle>
                     <CardDescription>
-                        {payments.length > RECENT_PAYMENTS
-                            ? `Últimos ${RECENT_PAYMENTS} de ${payments.length} pagos.`
-                            : 'Comisiones que ya pagaste. No se suman a la libreta de gastos.'}
+                        Historial completo de las comisiones que ya pagaste. No se suman a la
+                        libreta de gastos.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="min-w-0">
-                    {recent.length === 0 ? (
+                    {visiblePayments.length === 0 ? (
                         <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
                             Todavía no registras pagos de comisiones.
                         </p>
@@ -279,7 +287,7 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {recent.map(payment => {
+                                {visiblePayments.map(payment => {
                                     const name = names.get(payment.sellerId) ?? 'Vendedor'
                                     const amount = formatMoney(payment.amountCents)
                                     return (
@@ -311,6 +319,34 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
                                 })}
                             </TableBody>
                         </Table>
+                    )}
+                    {pages > 1 && (
+                        <nav
+                            aria-label="Páginas de pagos"
+                            className="mt-4 flex items-center justify-end gap-3 text-sm"
+                        >
+                            {page > 1 && (
+                                <Link
+                                    scroll={false}
+                                    className={buttonVariants({ variant: 'outline' })}
+                                    href={pageHref(page - 1)}
+                                >
+                                    Anterior
+                                </Link>
+                            )}
+                            <span>
+                                Página {page} de {pages}
+                            </span>
+                            {page < pages && (
+                                <Link
+                                    scroll={false}
+                                    className={buttonVariants({ variant: 'outline' })}
+                                    href={pageHref(page + 1)}
+                                >
+                                    Siguiente
+                                </Link>
+                            )}
+                        </nav>
                     )}
                 </CardContent>
             </Card>
