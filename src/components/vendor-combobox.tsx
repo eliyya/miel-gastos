@@ -14,11 +14,12 @@ import {
 import { InputGroupAddon } from '@/components/ui/input-group'
 import { vendorCache } from '@/lib/vendor-cache'
 
-export function VendorCombobox({ id }: { id: string }) {
+export function VendorCombobox({ id, defaultValue }: { id: string; defaultValue?: string }) {
     return (
         <RememberedNameCombobox
             id={id}
             name="vendor"
+            defaultValue={defaultValue}
             placeholder="Selecciona o escribe un proveedor"
             icon={Store}
             cache={vendorCache}
@@ -35,6 +36,7 @@ export function RememberedNameCombobox({
     cache,
     fetchOptions,
     maxLength,
+    defaultValue = '',
 }: {
     id: string
     name: string
@@ -43,9 +45,10 @@ export function RememberedNameCombobox({
     cache: typeof vendorCache
     fetchOptions: () => Promise<string[]>
     maxLength?: number
+    defaultValue?: string
 }) {
     const [vendors, setVendors] = useState<string[]>([])
-    const [text, setText] = useState('')
+    const [text, setText] = useState(defaultValue)
     useEffect(() => {
         let active = true
         Promise.resolve().then(() => {

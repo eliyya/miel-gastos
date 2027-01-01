@@ -1,6 +1,5 @@
+import { PAYMENT_METHODS } from './payment-methods.ts'
 import { calculateSale, parseHundredths, type SaleLine } from './sales.ts'
-
-export const PAYMENT_METHODS = ['Efectivo', 'Débito', 'Crédito', 'Transferencia'] as const
 
 const MAX_PAYMENT_CENTS = 2_000_000_000
 const MAX_NOTE_LENGTH = 300
