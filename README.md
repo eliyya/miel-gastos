@@ -108,6 +108,20 @@ La ganancia es el margen de la venta; no descuenta de nuevo los gastos de la lib
 Aplicar el esquema antes de usar estas pantallas: `pnpm exec prisma7 migrate deploy`.
 Pruebas de cálculos: `node --test scripts/sales.test.mjs` (Node 26).
 
+## Comisiones
+
+`/commissions` muestra lo vendido y la comisión generada por cada vendedor, lo que ya
+se le pagó y lo pendiente. El período filtra lo vendido, la comisión y lo pagado; lo
+pendiente siempre es la deuda total: comisiones de las ventas vigentes menos los pagos
+registrados (`CommissionPayment`).
+
+Se admiten pagos parciales, pero no mayores a lo pendiente. Un pago se elimina desde su
+menú «⋯» y se puede deshacer. Si se elimina una venta ya pagada, el vendedor queda con
+saldo a favor, que se descuenta de sus siguientes comisiones.
+
+Los pagos no se agregan a la libreta de gastos ni cambian las estadísticas: el margen de
+ventas ya descuenta las comisiones. Pruebas: `node --test scripts/commissions.test.ts`.
+
 ## Webhook de EasyStore
 
 El endpoint `POST /api/webhooks/easystore` recibe ventas `sale.completed` de
