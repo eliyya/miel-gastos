@@ -13,4 +13,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Finish every delivered change with a Git commit.
 - This project runs on Node.js 26. Write scripts in TypeScript (`.ts`) rather than JavaScript.
 - Do not use the Stripe types flag; it is not needed in this environment.
-- Implement all new database functionality with Prisma 8. Keep existing Prisma 7 functionality on Prisma 7.
+- Implement all new database functionality with Prisma 8. When a change needs to modify a file that uses Prisma 7, migrate that file to Prisma 8 as part of the change, so the migration is progressive. Leave Prisma 7 files that the change does not need to touch as they are.

@@ -44,6 +44,9 @@ Prisma 8 se importa desde `@/lib/prisma8`. Consulta
 [`docs/prisma-paralelo.md`](docs/prisma-paralelo.md) para ver los comandos y las
 diferencias entre las dos versiones.
 
+La migración es progresiva: lo nuevo usa Prisma 8 y, cuando un cambio necesita modificar
+un archivo que usa Prisma 7, ese archivo se pasa a Prisma 8 en el mismo cambio.
+
 ## Navegación
 
 La página principal (`/`) muestra las estadísticas del negocio y permite registrar
@@ -67,6 +70,15 @@ en los respaldos.
 5. Registra gastos desde el tablero principal.
 
 Los gastos son compartidos entre todos los usuarios del negocio. La cuenta que captura el movimiento queda guardada como referencia interna.
+
+## Gastos recurrentes
+
+En el modal de gasto, «Guardar como recurrente» guarda monto, categoría, método de pago,
+proveedor y descripción (`RecurringExpense`), sin la fecha y sin registrar el gasto.
+«Usar un gasto recurrente» llena el formulario con esos datos, que se pueden cambiar antes
+de guardar. Guardar otra vez la misma descripción y proveedor actualiza el existente.
+
+No se registran gastos automáticamente. Pruebas: `node --test scripts/recurring-expenses.test.ts`.
 
 ## Ventas
 
